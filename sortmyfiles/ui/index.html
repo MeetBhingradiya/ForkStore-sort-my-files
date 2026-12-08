@@ -242,6 +242,42 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
 .alert .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .alert .btn{height:32px;border-radius:9px;font-size:13.5px}
 
+.tool{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:9px;background:var(--fill);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;transition:background-color .2s,transform .1s ease-out}
+.tool:hover{background:var(--fill-2)}
+.tool:active{transform:scale(.96)}
+.tool svg{width:15px;height:15px;color:var(--accent)}
+.sheet.wide{width:min(780px,calc(100vw - 32px));max-height:min(88vh,880px)}
+.sp-body{padding:4px 20px 20px;overflow:auto}
+.sp-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.spc{--c:var(--c-other);display:flex;flex-direction:column;min-width:0;padding:14px;border-radius:16px;background:var(--fill)}
+.spc .ico{width:34px;height:34px;border-radius:10px}
+.spc .ico svg{width:19px;height:19px}
+.spc h5{margin:10px 0 2px;font-size:14.5px;font-weight:600}
+.spc .big{font:600 24px/1.15 var(--font-d);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.spc p{flex:1;margin:4px 0 12px;font-size:12.5px;line-height:1.4;color:var(--text-2)}
+.spc .acts{display:flex;flex-wrap:wrap;gap:6px}
+.spc .btn{height:32px;padding:0 12px;font-size:13px}
+.spc.none .ico,.spc.none .big,.spc.none h5{opacity:.5}
+.sp-list{max-height:170px;margin:10px 0 0;padding:0;overflow:auto;list-style:none;font-size:12.5px;color:var(--text-2)}
+.sp-list li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.sp-list span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sp-done{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--ok) 13%,transparent);font-size:14px}
+.sp-done .btn{flex:none}
+.sp-h{display:flex;justify-content:space-between;align-items:baseline;margin:22px 2px 8px}
+.sp-h h5{margin:0;font:600 16px/1.2 var(--font-d);letter-spacing:-.02em}
+.sp-h span{font-size:12.5px;color:var(--text-3)}
+.big-rows{margin:0;padding:0;list-style:none}
+.big-rows li{--c:var(--c-other);position:relative;display:grid;grid-template-columns:8px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;font-size:13.5px;overflow:hidden}
+.big-rows li::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,0%);border-radius:10px;background:color-mix(in srgb,var(--c) 12%,transparent);transition:width .9s var(--ease)}
+.big-rows li > *{position:relative}
+.big-rows i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.big-rows .fn{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.big-rows .ag{font-size:12px;color:var(--text-3);white-space:nowrap}
+.big-rows .fs{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+#share{z-index:53;width:min(440px,calc(100vw - 32px));padding:16px}
+#share img{width:100%;border-radius:14px;box-shadow:0 0 0 .5px var(--hair)}
+#share .actions{margin-top:14px}
+@media (max-width:720px){.sp-cards{grid-template-columns:1fr}}
 #settle{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none}
 
 /* view "globe": the files sit on a turning sphere, the categories stand on both sides */
@@ -312,7 +348,7 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
   <header class="bar" id="bar">
     <div class="brand"><span class="logo" id="logo"></span><span>Sort My Files</span></div>
     <div class="seg" id="srcSeg" role="group" aria-label="Folder to tidy" data-i="0"><span class="thumb"></span><button type="button" id="srcDl" aria-pressed="true">Downloads</button><button type="button" id="srcDk" aria-pressed="false">Desktop</button></div>
-    <div class="tools"><div class="seg seg3" id="viewSeg" role="group" aria-label="View" data-i="0"><span class="thumb"></span><button type="button" data-view="globe">Globe</button><button type="button" data-view="stacks">Stacks</button><button type="button" data-view="classic">Heap</button></div><button type="button" class="iconbtn" id="btnTheme" aria-label="Appearance"></button></div>
+    <div class="tools"><div class="seg seg3" id="viewSeg" role="group" aria-label="View" data-i="0"><span class="thumb"></span><button type="button" data-view="globe">Globe</button><button type="button" data-view="stacks">Stacks</button><button type="button" data-view="classic">Heap</button></div><button type="button" class="tool" id="btnSpace"></button><button type="button" class="iconbtn" id="btnTheme" aria-label="Appearance"></button></div>
   </header>
 
   <section class="hero">
@@ -360,6 +396,7 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
         <div class="actions" id="rActions">
           <button type="button" class="btn primary lg" id="btnApply"></button>
           <button type="button" class="btn lg" id="btnUndo" hidden>Undo</button>
+          <button type="button" class="btn lg" id="btnCard" hidden>Share card</button>
         </div>
         <div class="actions">
           <button type="button" class="btn quiet" id="btnReplay">Replay</button>
@@ -389,6 +426,19 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
   </header>
   <div class="dest" id="shDest"></div>
   <ul class="rows" id="shRows"></ul>
+</div>
+<div class="sheet wide" id="space" role="dialog" aria-modal="true" aria-labelledby="spTitle" hidden>
+  <header><span class="ico" id="spIco"></span><div><h4 id="spTitle">Space report</h4><div class="sheet-sub" id="spSub"></div></div><button type="button" class="iconbtn close" id="spClose" aria-label="Close"></button></header>
+  <div class="sp-body">
+    <div class="sp-done" id="spDone" hidden><span id="spDoneText"></span><button type="button" class="btn primary" id="spCard">Share card</button></div>
+    <div class="sp-cards" id="spCards"></div>
+    <div class="sp-h"><h5>Biggest files</h5><span id="spBigNote"></span></div>
+    <ul class="big-rows" id="spBig"></ul>
+  </div>
+</div>
+<div class="sheet" id="share" role="dialog" aria-modal="true" aria-label="Share card" hidden>
+  <img id="cardImg" alt="Your share card">
+  <div class="actions"><a class="btn primary" id="cardSave" download="sort-my-files.png">Save image</a><button type="button" class="btn" id="cardCopy">Copy image</button><button type="button" class="btn quiet" id="cardClose">Close</button></div>
 </div>
 <div class="alert" id="alert" role="alertdialog" aria-modal="true" aria-labelledby="alTitle" hidden>
   <div class="logo" id="alLogo"></div>
@@ -446,6 +496,7 @@ const ICONS = {
   lock:  [RR(5, 10.5, 14, 10, 2.5), 'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5'],
   shield:['M12 3.5l7 2.6v5.4c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6.1z', 'M9 12l2.2 2.2L15.3 10'],
   undo:  ['M9 7.5L5 11.5l4 4', 'M5 11.5h9.5a4.5 4.5 0 0 1 0 9H12'],
+  pie:   [CI(12, 12, 8), 'M12 4v8l5.6 5.6'],
 };
 const svgIcon = (id, sw = 1.7) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
   ICONS[id].map(p => typeof p === 'string' ? `<path d="${p}"/>` : `<path d="${p.d}" fill="currentColor" stroke="none"/>`).join('') + '</svg>';
@@ -638,6 +689,8 @@ const live = {
   async thumb(place, name) { const r = await apiFetch('/api/preview?place=' + place + '&name=' + encodeURIComponent(name)); return r.ok ? r.blob() : null; },
   async apply(place, names) { const res = await apiPost('/api/move', {place, names}); return {moved: res.moved || 0, errors: reasons(res)}; },
   async undo(place) { const res = await apiPost('/api/undo', {place}); return {restored: res.restored || 0, errors: reasons(res)}; },
+  async space(place) { const r = await apiFetch('/api/space?place=' + place), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; },
+  async bin(place, group, names) { const res = await apiPost('/api/bin', {place, group, names}); return {binned: res.binned || 0, freed: res.freed || 0, errors: reasons(res)}; },
 };
 
 const WIN = /win/i.test(navigator.platform || navigator.userAgent || '');
@@ -646,7 +699,8 @@ const DEMO_TO = {img: '~/Pictures', shot: '~/Pictures/Screenshots', vid: WIN ? '
   arch: '~/Downloads/Archives', inst: '~/Downloads/Installers', dup: '~/Downloads/Duplicates', other: '~/Downloads/Other'};
 function makeDemoFiles(place) {             // 1,000 made-up files for Downloads, a smaller mess for the Desktop
   const out = [], R = (i, k, a, b) => a + rnd(i, k) * (b - a), two = n => String(n).padStart(2, '0');
-  const add = (kind, name, size, was) => out.push({name, size: Math.round(size), ext: extOf(name), kind, was});
+  const now = Math.floor(Date.now() / 1000);
+  const add = (kind, name, size, was) => out.push({name, size: Math.round(size), ext: extOf(name), kind, was, time: now - Math.floor(rnd(out.length, 41) * 420) * 86400});
   const many = (kind, n, name, k, a, b) => { for (let i = 0; i < n; i++) add(kind, name(i), R(i, k, a, b)); };
   const pick = (list, i) => list[i % list.length] + (i >= list.length ? ' ' + (Math.floor(i / list.length) + 1) : '');
   const stamp = i => '2026-' + two(7 + i % 6) + '-' + two(1 + (i * 7) % 28) + ' at ' + (8 + i % 12) + '.' + two((i * 13) % 60) + '.' + two((i * 29) % 60);
@@ -755,6 +809,20 @@ const demo = (() => {
       const back = runs[place] || [];
       state[place] = state[place].concat(back); runs[place] = null;
       return {restored: back.length, errors: back.length ? [] : ['there is no tidy-up to undo']};
+    },
+    async space(place) {
+      await sleep(150);
+      const files = state[place], now = Date.now() / 1000, old = (f, d) => now - f.time > d * 86400, bySize = xs => xs.slice().sort((a, b) => b.size - a.size);
+      const slim = f => ({name: f.name, size: f.size, time: f.time, kind: f.was || f.kind}), sum = xs => xs.reduce((s, f) => s + f.size, 0);
+      const groups = {dup: files.filter(f => f.kind === 'dup'), inst: files.filter(f => f.kind === 'inst' && old(f, 30)), shot: files.filter(f => f.kind === 'shot' && old(f, 90))};
+      return {place, path: place === 'desktop' ? '~/Desktop' : '~/Downloads', bin: WIN ? 'Recycle Bin' : 'Trash', count: files.length, size: sum(files), biggest: bySize(files).slice(0, 20).map(slim),
+        groups: Object.keys(groups).map(id => ({id, count: groups[id].length, size: sum(groups[id]), files: bySize(groups[id]).map(slim)}))};
+    },
+    async bin(place, group, names) {
+      await sleep(700);
+      const set = new Set(names), gone = state[place].filter(f => set.has(f.name));
+      state[place] = state[place].filter(f => !set.has(f.name));
+      return {binned: gone.length, freed: gone.reduce((s, f) => s + f.size, 0), errors: []};
     },
   };
 })();
@@ -1197,6 +1265,7 @@ function showResult(redraw) {
     : plural(n, 'file') + ' in ' + plural(f, 'category', 'categories') + (stay ? ', ' + stay + ' left where ' + (stay === 1 ? 'it is' : 'they are') : '') + '. Nothing has moved yet.';
   $('btnApply').hidden = !preview; $('btnApply').disabled = !n; $('btnApply').textContent = 'Move ' + plural(n, 'file');
   $('btnUndo').hidden = !done || !movedCount;
+  $('btnCard').hidden = !done || !movedCount;
   $('btnReplay').hidden = !preview; $('btnBack').hidden = false; $('btnBack').textContent = preview ? 'Back' : 'Done';
   $('rActions').hidden = !(preview || (done && movedCount));
   $('busy').hidden = true;
@@ -1252,14 +1321,13 @@ function confirmText(n) {
   if (!SV) return 'This is the demo, so nothing on your computer moves.';
   return 'Each file goes to the folder shown on its card. Nothing is deleted or overwritten, and you can undo this afterwards.';
 }
-$('btnApply').onclick = () => {
-  const n = chosen().length; if (!n) return;
-  $('alTitle').textContent = 'Move ' + plural(n, 'file') + '?';
-  $('alText').textContent = confirmText(n);
+function ask(title, text, ok, run) {       // one question, two buttons
+  $('alTitle').textContent = title; $('alText').textContent = text; $('alOk').textContent = ok;
+  $('alOk').onclick = () => { closeModal($('alert')); run(); };
   openModal($('alert')); $('alOk').focus();
-};
+}
+$('btnApply').onclick = () => { const n = chosen().length; if (n) ask('Move ' + plural(n, 'file') + '?', confirmText(n), 'Move', applyMove); };
 $('alCancel').onclick = () => closeModal($('alert'));
-$('alOk').onclick = () => { closeModal($('alert')); applyMove(); };
 function busyUi(title) {
   phase = 'applying';
   $('rActions').hidden = true; $('btnReplay').hidden = $('btnBack').hidden = true; $('busy').hidden = false;
@@ -1269,14 +1337,17 @@ function busyUi(title) {
 }
 async function applyMove() {
   busyUi('Moving files…');
-  const res = await backend.apply(src, chosen().map(r => r.name));
+  const picked = chosen(), res = await backend.apply(src, picked.map(r => r.name));
   movedCount = res.moved || 0; errors = res.errors || [];
+  lastSort = movedCount ? {files: movedCount, bytes: picked.reduce((s, r) => s + r.size, 0),
+    kinds: CATS.map(c => ({id: c.id, name: c.name, n: picked.filter(r => r.cat === c.id).length})).filter(k => k.n)} : null;
   phase = 'done'; showResult(true);
 }
 $('btnUndo').onclick = async () => {
   busyUi('Putting files back…');
   const res = await backend.undo(src);
   restored = res.restored || 0; errors = res.errors || [];
+  if (restored) lastSort = null;
   phase = 'undone'; showResult(true);
 };
 $('btnBack').onclick = () => toIdle();
@@ -1297,6 +1368,8 @@ $('viewSeg').querySelectorAll('button').forEach(b => { b.onclick = () => setView
 
 // ============ sheet (the files in one category) ============
 let lastFocus = null;
+const MODALS = ['space', 'sheet', 'share', 'alert'];            // from the bottom to the top
+const openOnes = () => MODALS.map($).filter(m => !m.hidden && m.classList.contains('show'));
 function openModal(el) {
   lastFocus = document.activeElement;
   const scrim = $('scrim'); scrim.hidden = false; el.hidden = false;
@@ -1305,11 +1378,12 @@ function openModal(el) {
 function closeModal(el) {
   if (el.hidden) return;
   el.classList.remove('show');
-  const other = el.id === 'sheet' ? $('alert') : $('sheet');
-  if (other.hidden) $('scrim').classList.remove('show');
-  setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; if (other.hidden && !$('scrim').classList.contains('show')) $('scrim').hidden = true; }, 420);
+  if (!openOnes().length) $('scrim').classList.remove('show');
+  setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; if (!openOnes().length) $('scrim').hidden = true; }, 420);
   if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll: true});
+  if (el.id === 'space' && spaceDirty) { spaceDirty = false; toIdle(); }      // files went to the bin: read the folder again
 }
+const closeTop = () => { const open = openOnes(); if (open.length) closeModal(open[open.length - 1]); };
 function openSheet(c) {
   const list = (phase === 'idle' ? idle : recs).filter(r => r.cat === c.id);
   if (!list.length) return;
@@ -1338,14 +1412,133 @@ function openSheet(c) {
 }
 function closeSheet() { closeModal($('sheet')); }
 $('shClose').onclick = closeSheet;
-$('scrim').onclick = () => { if (!$('alert').hidden) closeModal($('alert')); else closeSheet(); };
-addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('alert').hidden) closeModal($('alert')); else if (!$('sheet').hidden) closeSheet(); }
-});
+$('scrim').onclick = closeTop;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeTop(); });
+
+// ============ space report: what takes the room, and what can go to the bin ============
+const GROUPS = {
+  dup: ['Duplicates', 'Exact copies of files you already have. The originals stay.'],
+  inst: ['Old installers', 'Older than 30 days. You have probably installed them already.'],
+  shot: ['Old screenshots', 'Screenshots and screen recordings older than 90 days.'],
+};
+let spaceData = null, spaceDirty = false, freed = 0, lastSort = null;
+function ago(t) {
+  const d = Math.max(0, (Date.now() / 1000 - t) / 86400);
+  return d < 1 ? 'today' : d < 14 ? plural(Math.round(d), 'day') + ' old' : d < 70 ? plural(Math.round(d / 7), 'week') + ' old' : d < 730 ? plural(Math.round(d / 30.4), 'month') + ' old' : plural(Math.round(d / 365), 'year') + ' old';
+}
+async function openSpace() {
+  if (busyPhase()) return;
+  $('spSub').textContent = 'Reading the folder…'; $('spCards').textContent = ''; $('spBig').textContent = ''; $('spBigNote').textContent = '';
+  $('spDone').hidden = !freed;
+  const sh = $('space'), b = $('btnSpace').getBoundingClientRect();
+  sh.style.setProperty('--c', 'var(--accent)'); sh.hidden = false;
+  sh.style.transformOrigin = (b.left + b.width / 2 - (innerWidth - sh.offsetWidth) / 2) + 'px ' + (b.top - (innerHeight - sh.offsetHeight) / 2) + 'px';
+  openModal(sh); $('spClose').focus({preventScroll: true});
+  await loadSpace();
+}
+async function loadSpace() {
+  try { spaceData = await backend.space(src); } catch (e) { $('spSub').textContent = 'Could not read the folder (' + e.message + ').'; return; }
+  const d = spaceData, bin = d.bin;
+  $('spSub').textContent = d.path + ' · ' + fmtSize(d.size) + ' in ' + plural(d.count, 'file');
+  const cards = $('spCards'); cards.textContent = '';
+  for (const g of d.groups) {
+    const [title, hint] = GROUPS[g.id], el = document.createElement('div');
+    el.className = 'spc' + (g.count ? '' : ' none'); el.style.setProperty('--c', 'var(--c-' + g.id + ')');
+    el.innerHTML = '<span class="ico">' + svgIcon(g.id) + '</span><h5></h5><div class="big"></div><p></p><div class="acts"></div>';
+    el.querySelector('h5').textContent = title;
+    el.querySelector('.big').textContent = g.count ? fmtSize(g.size) : 'Nothing';
+    el.querySelector('p').textContent = g.count ? plural(g.count, 'file') + '. ' + hint : 'None found in this folder.';
+    if (g.count) {
+      const see = document.createElement('button'), go = document.createElement('button'), list = document.createElement('ul');
+      see.type = go.type = 'button'; see.className = 'btn'; go.className = 'btn primary'; list.className = 'sp-list'; list.hidden = true;
+      see.textContent = 'See files'; go.textContent = 'Move to ' + bin;
+      for (const f of g.files.slice(0, 200)) { const li = document.createElement('li'), a = document.createElement('span'), z = document.createElement('span'); a.textContent = f.name; a.title = f.name; z.textContent = fmtSize(f.size); li.append(a, z); list.appendChild(li); }
+      see.onclick = () => { list.hidden = !list.hidden; see.textContent = list.hidden ? 'See files' : 'Hide files'; };
+      go.onclick = () => ask('Move ' + plural(g.count, 'file') + ' to the ' + bin + '?',
+        'They take ' + fmtSize(g.size) + '. Nothing is deleted for good: you can put them back from the ' + bin + ' until you empty it.' + (SV ? '' : ' This is the demo, so nothing on your computer changes.'),
+        'Move to ' + bin, () => binGroup(g, go));
+      el.querySelector('.acts').append(see, go); el.appendChild(list);
+    }
+    cards.appendChild(el);
+  }
+  const ul = $('spBig'), max = d.biggest.length ? d.biggest[0].size : 1; ul.textContent = '';
+  $('spBigNote').textContent = d.biggest.length ? 'The ' + d.biggest.length + ' largest in this folder' : 'This folder is empty';
+  d.biggest.forEach((f, i) => {
+    const li = document.createElement('li');
+    li.style.setProperty('--c', 'var(--c-' + (CAT[f.kind] ? f.kind : 'other') + ')');
+    li.innerHTML = '<i></i><span class="fn"></span><span class="ag"></span><span class="fs"></span>';
+    li.children[1].textContent = f.name; li.children[1].title = f.name; li.children[2].textContent = ago(f.time); li.children[3].textContent = fmtSize(f.size);
+    ul.appendChild(li);
+    setTimeout(() => li.style.setProperty('--w', Math.max(2, f.size / max * 100) + '%'), 60 + i * 25);
+  });
+}
+async function binGroup(g, btn) {
+  btn.disabled = true; btn.textContent = 'Moving…';
+  const res = await backend.bin(src, g.id, g.files.map(f => f.name));
+  freed += res.freed; if (res.binned) spaceDirty = true;
+  $('spDoneText').textContent = (freed ? 'Freed ' + fmtSize(freed) + '. The files are in the ' + spaceData.bin + ', so you can still get them back.' : '') +
+    (res.errors.length ? ' Could not move ' + plural(res.errors.length, 'file') + ': ' + res.errors.slice(0, 2).join('; ') : '');
+  $('spDone').hidden = !(freed || res.errors.length); $('spCard').hidden = !freed;
+  await loadSpace();
+}
+$('btnSpace').onclick = openSpace;
+$('spClose').onclick = () => closeModal($('space'));
+
+// ============ share card: numbers only, made on this computer ============
+let cardBlob = null;
+function drawCard() {
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const a = cv.getContext('2d'), FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI","Helvetica Neue",Arial,sans-serif';
+  const d = {files: lastSort ? lastSort.files : 0, bytes: lastSort ? lastSort.bytes : 0, kinds: lastSort ? lastSort.kinds : [], freed};
+  const text = (s, x, y, size, weight, color, spacing) => { a.font = weight + ' ' + size + 'px ' + FONT; a.fillStyle = color; if ('letterSpacing' in a) a.letterSpacing = (spacing || 0) + 'px'; a.fillText(s, x, y); return a.measureText(s).width; };
+  a.fillStyle = '#08080a'; a.fillRect(0, 0, W, H);
+  let g = a.createRadialGradient(W * .5, -160, 0, W * .5, -160, 1000); g.addColorStop(0, 'rgba(47,143,255,.6)'); g.addColorStop(1, 'rgba(47,143,255,0)'); a.fillStyle = g; a.fillRect(0, 0, W, H);
+  g = a.createRadialGradient(W + 80, H * .78, 0, W + 80, H * .78, 700); g.addColorStop(0, 'rgba(94,92,230,.34)'); g.addColorStop(1, 'rgba(94,92,230,0)'); a.fillStyle = g; a.fillRect(0, 0, W, H);
+  // the mark and the name
+  g = a.createLinearGradient(0, 84, 0, 172); g.addColorStop(0, '#4b4b50'); g.addColorStop(1, '#0e0e10'); a.fillStyle = g; rrect(a, 84, 84, 88, 88, 24); a.fill();
+  a.strokeStyle = 'rgba(255,255,255,.2)'; a.lineWidth = 1.5; rrect(a, 84.75, 84.75, 86.5, 86.5, 23.5); a.stroke();
+  [['#4aa3ff', 44], ['rgba(255,255,255,.92)', 31], ['rgba(255,255,255,.55)', 18]].forEach(([c, w], i) => { a.fillStyle = c; rrect(a, 106, 108 + i * 15.2, w, 10, 5); a.fill(); });
+  text('Sort My Files', 196, 143, 40, 600, '#f5f5f7', -1);
+  if (!SV) { a.fillStyle = 'rgba(255,255,255,.1)'; rrect(a, W - 204, 100, 120, 54, 27); a.fill(); text('demo', W - 180, 137, 30, 500, '#a1a1a6'); }
+  // the numbers
+  const sorted = d.files > 0;
+  text(sorted ? 'I just sorted' : 'I just freed', 84, 400, 50, 500, '#a1a1a6', -1);
+  const big = sorted ? d.files.toLocaleString() : fmtSize(d.freed), size = big.length > 6 ? 190 : 250;
+  g = a.createLinearGradient(0, 430, 0, 660); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#b9dcff');
+  text(big, 76, 650, size, 700, g, -size * .045);
+  text(sorted ? (d.files === 1 ? 'file' : 'files') + ' · ' + fmtSize(d.bytes) : 'of space on my computer', 84, 752, 64, 600, '#f5f5f7', -2);
+  if (sorted && d.freed) text('and freed ' + fmtSize(d.freed), 84, 836, 50, 500, '#6cb8ff', -1);
+  // where the files went
+  if (d.kinds.length) {
+    const cx = 236, cy = 1066, r = 118, total = d.kinds.reduce((s, k) => s + k.n, 0), order = d.kinds.slice().sort((p, q) => q.n - p.n);
+    let at = -Math.PI / 2; a.lineWidth = 36; a.lineCap = 'butt';
+    for (const k of order) { const sweep = k.n / total * Math.PI * 2; a.strokeStyle = CAT[k.id].col || '#8e8e93'; a.beginPath(); a.arc(cx, cy, r, at + .012, at + Math.max(.02, sweep - .012)); a.stroke(); at += sweep; }
+    text(String(order.length), cx - (order.length > 9 ? 44 : 24), cy + 12, 76, 700, '#f5f5f7', -2);
+    text('folders', cx - 50, cy + 50, 28, 500, '#a1a1a6');
+    order.slice(0, 5).forEach((k, i) => {
+      const y = 938 + i * 64; a.fillStyle = CAT[k.id].col || '#8e8e93'; a.beginPath(); a.arc(456, y - 12, 11, 0, 7); a.fill();
+      text(k.name, 486, y, 38, 500, '#f5f5f7', -.5); a.textAlign = 'right'; text(k.n.toLocaleString(), W - 84, y, 38, 500, '#a1a1a6'); a.textAlign = 'left';
+    });
+  } else text('Duplicates, old installers and old screenshots', 84, 990, 40, 500, '#a1a1a6', -.5), text('went to the bin. Nothing was deleted for good.', 84, 1046, 40, 500, '#a1a1a6', -.5);
+  a.fillStyle = 'rgba(255,255,255,.1)'; a.fillRect(84, H - 132, W - 168, 1.5);
+  text('Free and open source · sakshammp4.github.io/sort-my-files', 84, H - 76, 30, 500, '#8e8e93');
+  return cv;
+}
+function openCard() {
+  drawCard().toBlob(blob => {
+    cardBlob = blob; const url = URL.createObjectURL(blob);
+    $('cardImg').src = url; $('cardSave').href = url; $('cardCopy').hidden = !(window.ClipboardItem && navigator.clipboard); $('cardCopy').textContent = 'Copy image';
+    const sh = $('share'); sh.hidden = false; sh.style.transformOrigin = '50% 60%'; openModal(sh);
+  }, 'image/png');
+}
+$('btnCard').onclick = $('spCard').onclick = openCard;
+$('cardClose').onclick = () => closeModal($('share'));
+$('cardCopy').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({'image/png': cardBlob})]); $('cardCopy').textContent = 'Copied'; } catch (e) { $('cardCopy').textContent = 'Use Save image'; } };
 
 // ============ chrome ============
 addEventListener('scroll', () => $('bar').classList.toggle('scrolled', scrollY > 4), {passive: true});
 const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.5" width="12" height="2.7" rx="1.35" fill="#4aa3ff"/><rect x="6" y="10.65" width="8.4" height="2.7" rx="1.35" fill="#fff" fill-opacity=".92"/><rect x="6" y="14.8" width="5" height="2.7" rx="1.35" fill="#fff" fill-opacity=".55"/></svg>';
+$('btnSpace').innerHTML = svgIcon('pie', 2) + 'Space'; $('spIco').innerHTML = svgIcon('pie'); $('spClose').innerHTML = svgIcon('close', 2);
 $('logo').innerHTML = LOGO; $('alLogo').innerHTML = LOGO; $('shClose').innerHTML = svgIcon('close', 2);
 $('foot').innerHTML = '<span>' + svgIcon('lock', 1.8) + 'Runs only on this computer</span><span>' + svgIcon('shield', 1.8) + 'Never deletes or overwrites</span><span>' + svgIcon('undo', 1.8) + 'Undo the last tidy-up</span>';
 if (SV) setInterval(() => apiFetch('/api/alive').catch(() => {}), 20000);   // tells the helper the page is still open

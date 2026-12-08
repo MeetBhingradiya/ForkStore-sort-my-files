@@ -1,6 +1,6 @@
 # Sort My Files: product requirements
 
-Version 0.1.1 · 9 December 2026 · Owner: Saksham Gupta ([@saksham.700x](https://www.instagram.com/saksham.700x/))
+Version 0.2.0 · 9 December 2026 · Owner: Saksham Gupta ([@saksham.700x](https://www.instagram.com/saksham.700x/))
 
 ## 1. The one-line idea
 
@@ -39,7 +39,7 @@ Not goals for version 0.1: deleting files, cloud storage, phone apps, an account
 These do not bend.
 
 1. **Show first.** Nothing moves until the person presses Move.
-2. **Never delete, never overwrite.** A name clash saves the new file as "name (2)".
+2. **Never delete for good, never overwrite.** A name clash saves the new file as "name (2)". A clean-up only uses the Recycle Bin or Trash.
 3. **Always a way back.** Every move is written down, and Undo reverses the last tidy-up.
 4. **Stay on the computer.** No upload, no account, no tracking. It works offline.
 5. **Plain words.** No setting needs an explanation.
@@ -137,31 +137,32 @@ These do not bend.
 | A cloud-synced Desktop (iCloud, OneDrive) | Moved files leave the synced folder. Say so in the README; add a warning in the app later |
 | The name is common | It says what the tool does. The repo is `sort-my-files` |
 
-## 10. Version 0.2: more than sorting
+## 10. Version 0.2: more than sorting (built 9 December 2026)
 
-Sorting makes a folder tidy. People also want space back, and less work next time. Version 0.2 adds three things, in this order.
+Sorting makes a folder tidy. People also want space back, and less work next time. Version 0.2 added three things.
 
-### 10.1 Space report (first)
+### 10.1 Space report
 
-- A new **Space** tab beside the three views.
+- A **Space** button in the toolbar opens the report.
 - It answers one question: what is eating my disk?
   - The 20 biggest files in the folder, with size and age.
   - How much the duplicates take.
-  - Installers and archives older than 30 days ("you probably installed this already").
+  - Installers older than 30 days ("you have probably installed this already").
   - Screenshots older than 90 days.
 - Every number is a button that lists the files.
 - It only reads. Nothing moves from this tab unless the person asks (10.2).
 
-### 10.2 Clean-up with the Recycle Bin (second)
+### 10.2 Clean-up with the Recycle Bin
 
 - From the Space report, a person can send a group to the **Recycle Bin** (Windows) or **Trash** (Mac, Linux): duplicates, old installers, old screenshots.
-- It is never a hard delete. The files stay in the bin until the person empties it, and the system's own "Put back" still works.
+- It is never a hard delete. The files stay in the bin until the person empties it.
+- Only those three groups can go to the bin. The helper checks every file name against the groups itself.
+- On a Mac it asks Finder first, so "Put Back" works. If Finder is not allowed, it moves the files into the Trash folder directly.
 - It always shows the list and the total size first, and asks once.
-- The rule in section 5 becomes: "never deletes for good, never overwrites".
 
-### 10.3 Share card (third)
+### 10.3 Share card
 
-- After a tidy-up, one button makes a picture: "I sorted 1,000 files and freed 4.2 GB in 20 seconds", with the donut of kinds.
+- After a tidy-up or a clean-up, one button makes a picture: "I just sorted 936 files · 18.1 GB, and freed 4.6 GB", with a ring of where the files went.
 - It shows numbers only. No file names and no folder names, so nothing private can leak.
 - The picture is made on the computer and saved or copied; the app uploads nothing.
 - Why: people post it, and every post is a free advert for the tool.

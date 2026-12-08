@@ -105,6 +105,61 @@ class Sorting(Base):
         self.assertEqual(desk.describe()["staying"], 2)
 
 
+class Space(Base):
+    def age(self, name, days):
+        t = __import__("time").time() - days * 86400
+        os.utime(self.root / name, (t, t))
+
+    def setUp(self):
+        super().setUp()
+        fill(self.root, {"big.mp4": b"v" * 5000, "report.pdf": b"same bytes", "report (1).pdf": b"same bytes",
+                         "old-setup.exe": b"i" * 300, "new-setup.exe": b"j" * 200,
+                         "Screenshot old.png": b"s" * 100, "Screenshot new.png": b"t" * 90})
+        self.age("old-setup.exe", 45)
+        self.age("Screenshot old.png", 120)
+        self.gone = []
+        self.real = app.send_to_bin
+        app.send_to_bin = self.fake_bin
+
+    def fake_bin(self, paths):
+        for p in paths:
+            self.gone.append(p.name)
+            p.unlink()
+        return {}
+
+    def tearDown(self):
+        app.send_to_bin = self.real
+        super().tearDown()
+
+    def test_report(self):
+        rep = self.place.space()
+        self.assertEqual(rep["count"], 7)
+        self.assertEqual(rep["biggest"][0]["name"], "big.mp4")
+        groups = {g["id"]: [f["name"] for f in g["files"]] for g in rep["groups"]}
+        self.assertEqual(groups, {"dup": ["report (1).pdf"], "inst": ["old-setup.exe"], "shot": ["Screenshot old.png"]})
+        self.assertEqual(rep["groups"][1]["size"], 300)
+
+    def test_only_clutter_can_go_to_the_bin(self):
+        res = self.place.bin("inst", ["old-setup.exe", "new-setup.exe", "big.mp4"])
+        self.assertEqual((res["binned"], res["freed"]), (1, 300))
+        self.assertEqual(self.gone, ["old-setup.exe"])
+        self.assertEqual(sorted(s["name"] for s in res["skipped"]), ["big.mp4", "new-setup.exe"])
+        self.assertTrue((self.root / "big.mp4").exists() and (self.root / "new-setup.exe").exists())
+        self.assertEqual(self.place.bin("dup", ["report.pdf"])["binned"], 0)          # the original is never clutter
+        self.assertEqual(self.place.bin("nonsense", ["big.mp4"])["binned"], 0)
+
+
+@unittest.skipUnless(os.environ.get("CI"), "sends a real file to this computer's bin; runs on the build machines only")
+class RealBin(unittest.TestCase):
+    def test_a_file_really_goes_to_the_bin(self):
+        app.FINDER_TIMEOUT = 8
+        with tempfile.TemporaryDirectory(dir=str(Path.home())) as d:
+            f = Path(d) / "sortmyfiles-bin-test.txt"
+            f.write_bytes(b"bye")
+            self.assertEqual(app.send_to_bin([f]), {})
+            self.assertFalse(f.exists())
+
+
 class Server(Base):
     def setUp(self):
         super().setUp()

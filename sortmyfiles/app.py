@@ -25,10 +25,10 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
 
-VERSION = "0.1.1"
+VERSION = "0.2.0"
 APP_DIR = Path.home() / ".sortmyfiles"            # history and "already running" note
 HISTORY = APP_DIR / "history.json"
 RUNNING = APP_DIR / "running.json"
@@ -58,6 +58,8 @@ UNFINISHED = (".crdownload", ".part", ".partial", ".download", ".opdownload", ".
 IGNORED = {"desktop.ini", "thumbs.db", ".ds_store", ".localized"}
 WEB_IMAGES = {"jpg", "jpeg", "png", "gif", "webp", "bmp", "avif"}     # a browser can show these itself
 MAC_IMAGES = {"heic", "heif", "tif", "tiff"}                          # macOS can convert these (sips)
+OLD_INSTALLER_DAYS, OLD_SCREENSHOT_DAYS = 30, 90        # the space report calls these "old"
+BIN_NAME = "Recycle Bin" if sys.platform.startswith("win") else "Trash"
 MAC_LOOKS = {"pdf", "mov", "mp4", "m4v", "doc", "docx", "pages", "txt", "rtf", "md", "xls", "xlsx",
              "numbers", "csv", "ppt", "pptx", "key"}                  # macOS can draw these (Quick Look)
 
@@ -188,6 +190,43 @@ class Place:
             "previews": sorted(previewable()), "lastMove": last_move(self.key, self.root),
         }
 
+    # ---- space: what takes the room, and what could go to the bin
+    def clutter(self, files=None):
+        """Three groups a person can usually let go of. Nothing else can be sent to the bin."""
+        files, now = self.scan() if files is None else files, time.time()
+        old = lambda x, days: now - x["time"] > days * 86400
+        return {
+            "dup": [x for x in files if x["kind"] == "dup"],
+            "inst": [x for x in files if x["kind"] == "inst" and old(x, OLD_INSTALLER_DAYS)],
+            "shot": [x for x in files if x["kind"] == "shot" and old(x, OLD_SCREENSHOT_DAYS)],
+        }
+
+    def space(self):
+        files = self.scan()
+        by_size = lambda xs: sorted(xs, key=lambda x: -x["size"])
+        slim = lambda x: {"name": x["name"], "size": x["size"], "time": x["time"], "kind": x.get("was") or x["kind"]}
+        return {
+            "place": self.key, "path": tidy_path(self.root), "bin": BIN_NAME,
+            "count": len(files), "size": sum(x["size"] for x in files),
+            "biggest": [slim(x) for x in by_size(files)[:20]],
+            "groups": [{"id": k, "count": len(xs), "size": sum(x["size"] for x in xs), "files": [slim(x) for x in by_size(xs)[:500]]}
+                       for k, xs in self.clutter(files).items()],
+        }
+
+    def bin(self, group, names):
+        """Send files of one clutter group to the Recycle Bin / Trash. Never a hard delete."""
+        members = {x["name"]: x for x in self.clutter().get(group, [])}
+        binned, freed, skipped = 0, 0, []
+        wanted = [n for n in names if n in members]
+        skipped += [{"name": str(n)[:200], "why": "not in this group any more"} for n in names if n not in members]
+        failed = send_to_bin([self.root / n for n in wanted])
+        for n in wanted:
+            if n in failed:
+                skipped.append({"name": n, "why": failed[n]})
+            else:
+                binned, freed = binned + 1, freed + members[n]["size"]
+        return {"binned": binned, "freed": freed, "bin": BIN_NAME, "skipped": skipped}
+
     # ---- moving
     def move(self, names):
         plan = {x["name"]: x for x in self.plan()}
@@ -288,6 +327,103 @@ def safe_move(src, dst):
         if os.path.lexists(dst):
             raise
         shutil.move(str(src), str(dst))                       # another disk: copy, then remove the original
+
+
+# ---------------------------------------------------------------- the Recycle Bin / Trash
+FINDER_TIMEOUT = 45
+
+
+def send_to_bin(paths):
+    """Moves files to the system's bin. Returns {file name: reason} for the ones that could not go."""
+    paths, failed = [Path(p) for p in paths], {}
+    if not paths:
+        return failed
+    if sys.platform == "darwin":
+        _bin_mac_finder(paths)                                # one request for all: Finder keeps "Put Back" working
+    for p in paths:
+        if not p.exists():
+            continue
+        try:
+            if sys.platform.startswith("win"):
+                _bin_windows(p)
+            elif sys.platform == "darwin":
+                _bin_mac_folder(p)
+            else:
+                _bin_linux(p)
+            if p.exists():
+                raise OSError("it is still there")
+        except Exception as e:
+            failed[p.name] = getattr(e, "strerror", None) or str(e) or "could not move it to the " + BIN_NAME
+    return failed
+
+
+def _bin_windows(path):
+    import ctypes
+    from ctypes import wintypes
+
+    class SHFILEOPSTRUCTW(ctypes.Structure):
+        _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", wintypes.LPCWSTR), ("pTo", wintypes.LPCWSTR),
+                    ("fFlags", ctypes.c_ushort), ("fAnyOperationsAborted", wintypes.BOOL), ("hNameMappings", wintypes.LPVOID),
+                    ("lpszProgressTitle", wintypes.LPCWSTR)]
+
+    # FO_DELETE with "allow undo" recycles. The last flag makes Windows ask before it would destroy a file
+    # for good (a file too big for the bin, a drive without one) instead of doing it silently.
+    FO_DELETE, ALLOW_UNDO, NO_CONFIRM, SILENT, NO_ERROR_UI, WARN_BEFORE_DESTROY = 3, 0x40, 0x10, 0x4, 0x400, 0x4000
+    names = ctypes.create_unicode_buffer(str(path) + "\0")   # the list of names ends with two zeros
+    op = SHFILEOPSTRUCTW(None, FO_DELETE, ctypes.cast(names, wintypes.LPCWSTR), None,
+                         ALLOW_UNDO | NO_CONFIRM | SILENT | NO_ERROR_UI | WARN_BEFORE_DESTROY, False, None, None)
+    code = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+    if code or op.fAnyOperationsAborted:
+        raise OSError("Windows did not move it to the Recycle Bin (code %d)" % code)
+
+
+def _bin_mac_finder(paths):
+    if os.environ.get("SMF_NO_FINDER"):                       # for tests: use the folder way only
+        return
+    items = ", ".join("POSIX file %s as alias" % json.dumps(str(p)) for p in paths)
+    try:
+        subprocess.run(["osascript", "-e", 'tell application "Finder" to delete {%s}' % items],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=FINDER_TIMEOUT)
+    except (OSError, subprocess.SubprocessError):
+        pass                                                  # not allowed to ask Finder: the folder way below still works
+
+
+def _bin_mac_folder(path):
+    trash = Path.home() / ".Trash"
+    stem, dot, ext = path.name.rpartition(".") if "." in path.name[1:] else (path.name, "", "")
+    for i in range(1000):                                     # a name with the time in it cannot clash with what is in the Trash
+        name = "%s %s%s%s%s" % (stem, time.strftime("%H.%M.%S"), " %d" % i if i else "", dot, ext)
+        try:
+            os.link(path, trash / name)                       # fails if the name exists; never overwrites
+        except FileExistsError:
+            continue
+        except OSError:                                       # no hard links here: a plain move, the name is already unique
+            os.rename(path, trash / name)
+            return
+        os.unlink(path)
+        return
+    raise OSError("no free name in the Trash")
+
+
+def _bin_linux(path):
+    gio = shutil.which("gio")
+    if gio and not os.environ.get("SMF_NO_GIO"):
+        try:
+            if subprocess.run([gio, "trash", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30).returncode == 0 and not path.exists():
+                return
+        except (OSError, subprocess.SubprocessError):
+            pass
+    base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "Trash"
+    (base / "files").mkdir(parents=True, exist_ok=True)
+    (base / "info").mkdir(parents=True, exist_ok=True)
+    name = free_name(base / "files", path.name)
+    info = base / "info" / (name + ".trashinfo")              # the freedesktop.org trash format, so file managers can restore it
+    info.write_text("[Trash Info]\nPath=%s\nDeletionDate=%s\n" % (quote(str(path)), time.strftime("%Y-%m-%dT%H:%M:%S")), encoding="utf-8")
+    try:
+        os.rename(path, base / "files" / name)                # same disk only: a file on another disk is left alone
+    except OSError:
+        info.unlink()
+        raise OSError("its disk has no Trash that Sort My Files can reach")
 
 
 def read_history():
@@ -430,6 +566,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {"error": "unknown place"})
         if url.path == "/api/scan":
             return self.reply(200, place.describe())
+        if url.path == "/api/space":
+            return self.reply(200, place.space())
         if url.path == "/api/preview":
             name = q.get("name", [""])[0]
             path = place.root / name
@@ -456,6 +594,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, place.move(names))
         if path == "/api/undo":
             return self.reply(200, place.undo())
+        if path == "/api/bin":
+            names = body.get("names")
+            if not isinstance(names, list) or not all(plain_name(n) for n in names) or body.get("group") not in ("dup", "inst", "shot"):
+                return self.reply(400, {"error": "bad list of files"})
+            return self.reply(200, place.bin(body["group"], names))
         self.reply(404, {"error": "not found"})
 
 

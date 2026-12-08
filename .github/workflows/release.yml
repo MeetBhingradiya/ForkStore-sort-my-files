@@ -65,6 +65,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSDownloadsFolderUsageDescription string 'Sort My Files sorts the files in your Downloads folder.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSDesktopFolderUsageDescription string 'Sort My Files sorts the files on your Desktop.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSDocumentsFolderUsageDescription string 'Sort My Files moves documents into your Documents folder.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSAppleEventsUsageDescription string 'Sort My Files asks Finder to move files to the Trash, so that Put Back keeps working.'" "$PLIST"
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep "$APP"
       - name: Open the app the way a double-click does and check that it works

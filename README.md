@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/img/icon.png" width="96" alt=""></p>
 <h1 align="center">Sort My Files</h1>
-<p align="center"><b>Your Downloads folder, sorted in seconds.</b><br>Free and open source for Windows, Mac and Linux. It never deletes a file, and one click undoes everything.</p>
+<p align="center"><b>Your Downloads folder, sorted in seconds.</b><br>Free and open source for Windows, Mac and Linux. It also shows what eats your disk and cleans it up through the Recycle Bin. One click undoes a tidy-up.</p>
 <p align="center">
   <a href="https://github.com/Sakshammp4/sort-my-files/releases/latest/download/SortMyFiles.exe"><b>Download for Windows</b></a> ·
   <a href="https://github.com/Sakshammp4/sort-my-files/releases/latest/download/SortMyFiles-mac-apple-silicon.dmg"><b>Mac</b></a> ·
@@ -35,9 +35,19 @@ Sort My Files reads your Downloads folder and Desktop, works out what every file
 ## Safe by design
 
 - **You see the plan first.** Nothing moves until you press Move.
-- **It never deletes and never overwrites.** A name clash saves the new file as `name (2)`.
+- **It never deletes for good and never overwrites.** A name clash saves the new file as `name (2)`. The clean-up only uses the Recycle Bin or Trash.
 - **One click to undo.** Every move is written down on your computer, so Undo works today or next week.
 - **Your files stay with you.** It runs only on your computer and works offline. Nothing is uploaded.
+
+## More than sorting
+
+| Space report and clean-up | Share card |
+|---|---|
+| ![Space report](docs/img/space.png) | ![Share card](docs/img/card.png) |
+
+- **Space report.** The **Space** button shows the 20 biggest files, and how much room your duplicates, old installers (30+ days) and old screenshots (90+ days) take.
+- **Clean-up through the bin.** One click sends a group to the Recycle Bin (Windows) or Trash (Mac, Linux). You see the list and the size first. Nothing is deleted for good.
+- **Share card.** After a tidy-up or a clean-up, save a picture with your numbers. It shows no file names and is made on your computer.
 
 ## Install
 
@@ -84,7 +94,7 @@ The same options work after `SortMyFiles.exe` on Windows.
 - **Previews.** Photos show their real preview on every system. On a Mac you also see video frames and the first page of PDFs. On Windows and Linux, other files show a file icon for now.
 - **Cloud folders.** If iCloud or OneDrive syncs your Desktop, files that move out of it leave the synced folder.
 - **Only the top level.** It sorts the files directly in the folder. It does not open the folders inside it.
-- **Tested on.** The automatic tests run on Windows, Mac and Linux on every change. Each release starts the Windows, Mac and Linux apps once and checks that they sort two files and put them back. If something breaks on your computer, please [open an issue](https://github.com/Sakshammp4/sort-my-files/issues).
+- **Tested on.** The automatic tests run on Windows, Mac and Linux on every change. Each release starts the Windows, Mac and Linux apps once and checks that they sort two files, put them back and send a duplicate to the bin. If something breaks on your computer, please [open an issue](https://github.com/Sakshammp4/sort-my-files/issues).
 
 ## For developers
 
