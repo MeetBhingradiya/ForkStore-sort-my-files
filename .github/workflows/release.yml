@@ -1,0 +1,176 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release to add the files to (for example v0.1.1)"
+        required: true
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+      - run: pip install pyinstaller
+      - name: Build SortMyFiles.exe
+        run: pyinstaller --onefile --noconsole --name SortMyFiles --icon docs/img/icon.ico --add-data "sortmyfiles/ui;sortmyfiles/ui" run.py
+      - name: Start the .exe once and check that it works
+        shell: pwsh
+        run: |
+          $inbox = Join-Path $env:RUNNER_TEMP "inbox"
+          New-Item -ItemType Directory -Path $inbox | Out-Null
+          Set-Content -Path (Join-Path $inbox "photo.jpg") -Value "x"
+          Set-Content -Path (Join-Path $inbox "notes.pdf") -Value "yy"
+          $p = Start-Process -FilePath "dist\SortMyFiles.exe" -ArgumentList "--folder", $inbox, "--inside", "--port", "8791", "--no-open", "--stay" -PassThru
+          python tools/smoke.py 8791 $inbox
+          $code = $LASTEXITCODE
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if ($code -ne 0) { throw "The .exe failed its check." }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/SortMyFiles.exe
+
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            file: SortMyFiles-mac-apple-silicon.dmg
+          - os: macos-15-intel
+            file: SortMyFiles-mac-intel.dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+      - run: pip install pyinstaller pillow
+      - name: Build Sort My Files.app
+        run: |
+          pyinstaller --windowed --name "Sort My Files" --icon docs/img/icon.png --osx-bundle-identifier io.github.sakshammp4.sortmyfiles --add-data "sortmyfiles/ui:sortmyfiles/ui" run.py
+          APP="dist/Sort My Files.app"
+          VERSION="$(python -c 'from sortmyfiles.app import VERSION; print(VERSION)')"
+          PLIST="$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSDownloadsFolderUsageDescription string 'Sort My Files sorts the files in your Downloads folder.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSDesktopFolderUsageDescription string 'Sort My Files sorts the files on your Desktop.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSDocumentsFolderUsageDescription string 'Sort My Files moves documents into your Documents folder.'" "$PLIST"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep "$APP"
+      - name: Open the app the way a double-click does and check that it works
+        run: |
+          INBOX="$RUNNER_TEMP/inbox"; mkdir -p "$INBOX"
+          printf x > "$INBOX/photo.jpg"; printf yy > "$INBOX/notes.pdf"
+          open "dist/Sort My Files.app" --args --folder "$INBOX" --inside --port 8791 --no-open --stay
+          python tools/smoke.py 8791 "$INBOX"
+          pkill -f "Sort My Files" || true
+      - name: Make the .dmg
+        run: |
+          mkdir dmg && cp -R "dist/Sort My Files.app" dmg/ && ln -s /Applications dmg/Applications
+          for i in 1 2 3 4 5; do
+            hdiutil create -volname "Sort My Files" -srcfolder dmg -ov -format UDZO "dist/${{ matrix.file }}" && break
+            sleep 5
+          done
+          test -f "dist/${{ matrix.file }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: dist/${{ matrix.file }}
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+      - run: pip install pyinstaller
+      - name: Build the program
+        run: pyinstaller --onefile --name sortmyfiles --add-data "sortmyfiles/ui:sortmyfiles/ui" run.py
+      - name: Start it once and check that it works
+        run: |
+          INBOX="$RUNNER_TEMP/inbox"; mkdir -p "$INBOX"
+          printf x > "$INBOX/photo.jpg"; printf yy > "$INBOX/notes.pdf"
+          ./dist/sortmyfiles --folder "$INBOX" --inside --port 8791 --no-open --stay &
+          python tools/smoke.py 8791 "$INBOX"
+          kill %1 || true
+      - name: Make the .deb (Ubuntu, Debian, Mint)
+        run: |
+          VERSION="$(python -c 'from sortmyfiles.app import VERSION; print(VERSION)')"
+          P=pkg
+          mkdir -p $P/DEBIAN $P/usr/bin $P/usr/share/applications $P/usr/share/icons/hicolor/512x512/apps
+          cp dist/sortmyfiles $P/usr/bin/sortmyfiles && chmod 755 $P/usr/bin/sortmyfiles
+          cp docs/img/icon.png $P/usr/share/icons/hicolor/512x512/apps/sortmyfiles.png
+          printf '[Desktop Entry]\nType=Application\nName=Sort My Files\nComment=Tidy your Downloads folder and Desktop, safely\nExec=sortmyfiles\nIcon=sortmyfiles\nTerminal=false\nCategories=Utility;FileTools;\n' > $P/usr/share/applications/sortmyfiles.desktop
+          printf 'Package: sortmyfiles\nVersion: %s\nSection: utils\nPriority: optional\nArchitecture: amd64\nMaintainer: Saksham Gupta <205075691+Sakshammp4@users.noreply.github.com>\nHomepage: https://sakshammp4.github.io/sort-my-files/\nDescription: Tidy your Downloads folder and Desktop, safely\n Sort My Files shows where every file would go, moves files only after you\n confirm, never deletes or overwrites, and can undo the last tidy-up.\n' "$VERSION" > $P/DEBIAN/control
+          dpkg-deb --build --root-owner-group $P dist/SortMyFiles-linux.deb
+          dpkg-deb --info dist/SortMyFiles-linux.deb | head -12
+      - name: Make the AppImage (any other Linux)
+        run: |
+          A=AppDir
+          mkdir -p $A/usr/bin
+          cp dist/sortmyfiles $A/usr/bin/sortmyfiles
+          cp docs/img/icon.png $A/sortmyfiles.png
+          printf '[Desktop Entry]\nType=Application\nName=Sort My Files\nExec=sortmyfiles\nIcon=sortmyfiles\nTerminal=false\nCategories=Utility;\n' > $A/sortmyfiles.desktop
+          printf '#!/bin/sh\nexec "$APPDIR/usr/bin/sortmyfiles" "$@"\n' > $A/AppRun && chmod +x $A/AppRun
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run $A dist/SortMyFiles-linux-x86_64.AppImage
+          chmod +x dist/SortMyFiles-linux-x86_64.AppImage
+          ./dist/SortMyFiles-linux-x86_64.AppImage --appimage-extract-and-run --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/SortMyFiles-linux.deb
+            dist/SortMyFiles-linux-x86_64.AppImage
+
+  publish:
+    needs: [windows, mac, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/build.py && python dist/sortmyfiles.pyz --version
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: ls -la dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Sort My Files ${{ inputs.tag || github.ref_name }}
+          body: |
+            Download the file for your computer.
+
+            | Computer | File |
+            |---|---|
+            | Windows 10 and 11 | `SortMyFiles.exe` |
+            | Mac with Apple silicon (M1 and newer) | `SortMyFiles-mac-apple-silicon.dmg` |
+            | Mac with an Intel chip | `SortMyFiles-mac-intel.dmg` |
+            | Ubuntu, Debian, Mint | `SortMyFiles-linux.deb` |
+            | Any other Linux | `SortMyFiles-linux-x86_64.AppImage` |
+            | Anything with Python 3.8+ | `sortmyfiles.pyz` |
+
+            The apps are not signed, so Windows and macOS show a warning the first time. The steps are on the website: https://sakshammp4.github.io/sort-my-files/#install
+          files: |
+            dist/SortMyFiles.exe
+            dist/SortMyFiles-mac-apple-silicon.dmg
+            dist/SortMyFiles-mac-intel.dmg
+            dist/SortMyFiles-linux.deb
+            dist/SortMyFiles-linux-x86_64.AppImage
+            dist/sortmyfiles.pyz

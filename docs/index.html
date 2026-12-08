@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort My Files: your Downloads folder, sorted in seconds</title>
+<meta name="description" content="Sort My Files tidies a messy Downloads folder or Desktop into clean folders. Free and open source for Windows, Mac and Linux. It never deletes a file, and one click undoes everything.">
+<meta property="og:title" content="Sort My Files">
+<meta property="og:description" content="Your Downloads folder, sorted in seconds. Free and open source for Windows, Mac and Linux.">
+<meta property="og:image" content="https://sakshammp4.github.io/sort-my-files/img/globe.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+:root{
+  --bg:#060607;--bg-2:#0c0c0e;--text:#f5f5f7;--muted:#a1a1a6;--dim:#6e6e73;
+  --line:rgba(255,255,255,.09);--card:rgba(255,255,255,.035);--card-hi:rgba(255,255,255,.06);
+  --accent:#2f8fff;--accent-2:#6cb8ff;--ok:#30d158;
+  --ease:cubic-bezier(.32,.72,0,1);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 var(--font);letter-spacing:-.011em;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+:focus-visible{outline:3px solid rgba(47,143,255,.55);outline-offset:3px;border-radius:8px}
+
+/* soft light behind the page */
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.aurora i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5}
+.aurora i:nth-child(1){width:720px;height:520px;left:50%;top:-240px;margin-left:-360px;background:radial-gradient(closest-side,#1f6feb,transparent)}
+.aurora i:nth-child(2){width:520px;height:420px;left:8%;top:420px;background:radial-gradient(closest-side,#5e5ce6,transparent);opacity:.22}
+.aurora i:nth-child(3){width:560px;height:460px;right:4%;top:900px;background:radial-gradient(closest-side,#0a84ff,transparent);opacity:.16}
+main,nav,footer{position:relative;z-index:1}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;transition:background-color .3s,box-shadow .3s}
+nav.stuck{background:rgba(6,6,7,.72);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 .5px 0 var(--line)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;letter-spacing:-.02em}
+.brand img{width:28px;height:28px}
+nav .links{display:flex;gap:24px;margin-left:auto;font-size:14px;color:var(--muted)}
+nav .links a{transition:color .2s}
+nav .links a:hover{color:var(--text)}
+
+/* buttons */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:46px;padding:0 22px;border:0;border-radius:980px;font:inherit;font-size:15.5px;font-weight:600;color:var(--text);background:rgba(255,255,255,.08);cursor:pointer;overflow:hidden;transition:transform .12s ease-out,background-color .2s,box-shadow .3s}
+.btn:hover{background:rgba(255,255,255,.13)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#4aa3ff,#1f7cf0);box-shadow:0 8px 30px -8px rgba(47,143,255,.7),inset 0 .5px 0 rgba(255,255,255,.5)}
+.btn.primary:hover{box-shadow:0 12px 40px -8px rgba(47,143,255,.9),inset 0 .5px 0 rgba(255,255,255,.5)}
+.btn.primary::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);transition:left .7s var(--ease)}
+.btn.primary:hover::after{left:120%}
+.btn.sm{height:36px;padding:0 16px;font-size:14px}
+.btn svg{width:18px;height:18px;flex:none}
+
+/* hero */
+.hero{padding:76px 0 40px;text-align:center}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:980px;border:.5px solid var(--line);background:var(--card);font-size:13.5px;color:var(--muted)}
+.pill b{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(48,209,88,.16)}
+h1{margin:22px auto 0;max-width:13em;font-size:clamp(42px,7.2vw,84px);line-height:1.02;font-weight:700;letter-spacing:-.04em}
+h1 span{display:inline-block;opacity:0;transform:translateY(.5em);filter:blur(8px);animation:rise .9s var(--ease) forwards}
+h1 em{font-style:normal}
+h1 em span{background:linear-gradient(180deg,#a8d6ff,#2f8fff);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.08em}
+@keyframes rise{to{opacity:1;transform:none;filter:none}}
+.lead{max-width:36em;margin:22px auto 0;font-size:clamp(17px,2vw,20px);color:var(--muted)}
+.cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:30px}
+.under{margin-top:16px;font-size:13.5px;color:var(--dim)}
+.window{position:relative;margin:56px auto 0;max-width:1100px;border-radius:16px;background:#1c1c1e;border:.5px solid rgba(255,255,255,.14);box-shadow:0 60px 140px -40px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.4),0 0 120px -30px rgba(47,143,255,.35);overflow:hidden;transform:perspective(1600px) rotateX(var(--tilt,6deg));transform-origin:50% 0;transition:transform .5s var(--ease)}
+.window .bar{display:flex;align-items:center;gap:7px;height:34px;padding:0 13px;background:#232325;border-bottom:.5px solid rgba(255,255,255,.08)}
+.window .bar i{width:11px;height:11px;border-radius:50%;background:#3a3a3c}
+.window .bar span{flex:1;min-width:0;margin:0 auto;font-size:12px;color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:54px}
+.screen{position:relative;aspect-ratio:16/10;background:#000;overflow:hidden}
+.screen iframe{position:absolute;left:0;top:0;width:1440px;height:900px;border:0;transform:scale(var(--s,.7));transform-origin:0 0}
+.screen video,.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* sections */
+section{padding:96px 0}
+.eyebrow{font-size:14px;font-weight:600;color:var(--accent-2);letter-spacing:0}
+h2{margin:10px 0 0;font-size:clamp(30px,4.4vw,48px);line-height:1.08;font-weight:700;letter-spacing:-.032em}
+.sub{max-width:36em;margin:14px 0 0;color:var(--muted)}
+.center{text-align:center}.center .sub{margin-left:auto;margin-right:auto}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .8s var(--ease),transform .9s var(--ease);transition-delay:var(--d,0ms)}
+.reveal.in{opacity:1;transform:none}
+
+/* numbers */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:72px;border-radius:22px;border:.5px solid var(--line);background:var(--card)}
+.stats div{padding:26px 20px;text-align:center;border-left:.5px solid var(--line)}
+.stats div:first-child{border-left:0}
+.stats b{display:block;font-size:clamp(30px,4vw,44px);line-height:1.1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stats span{font-size:14px;color:var(--muted)}
+
+/* cards */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:44px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:44px}
+.card{position:relative;padding:26px;border-radius:22px;border:.5px solid var(--line);background:var(--card);overflow:hidden;transition:transform .5s var(--ease),border-color .3s}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(340px circle at var(--mx,50%) var(--my,0%),rgba(108,184,255,.13),transparent 65%);opacity:0;transition:opacity .35s}
+.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.18)}
+.card:hover::before{opacity:1}
+.card > *{position:relative}
+.card h3{margin:16px 0 6px;font-size:19px;font-weight:600;letter-spacing:-.02em}
+.card p{margin:0;font-size:15.5px;color:var(--muted)}
+.num{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:rgba(47,143,255,.14);color:var(--accent-2);font-weight:700;font-size:15px}
+.ico{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:rgba(48,209,88,.13);color:var(--ok)}
+.ico svg{width:22px;height:22px}
+.ico path{stroke-dasharray:60;stroke-dashoffset:60;transition:stroke-dashoffset 1s .25s var(--ease)}
+.in .ico path{stroke-dashoffset:0}
+
+/* where things go */
+.map{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:40px}
+.row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:13px 16px;border-radius:14px;border:.5px solid var(--line);background:var(--card);font-size:15px;transition:background-color .25s,transform .4s var(--ease)}
+.row:hover{background:var(--card-hi);transform:translateX(4px)}
+.row i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.row b{font-weight:600}
+.row small{display:block;font-size:12.5px;color:var(--dim);font-weight:400}
+.row code{font:500 13px var(--mono);color:var(--muted);white-space:nowrap}
+.row code::before{content:"→ ";color:var(--dim)}
+
+/* views */
+.tabs{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-top:30px;padding:3px;border-radius:12px;background:rgba(255,255,255,.07)}
+.tabs button{position:relative;z-index:1;height:36px;padding:0 22px;border:0;background:none;font:inherit;font-size:14.5px;font-weight:600;color:var(--muted);cursor:pointer;transition:color .3s}
+.tabs button[aria-selected=true]{color:var(--text)}
+.tabs .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n,3));border-radius:9px;background:rgba(255,255,255,.14);box-shadow:0 1px 4px rgba(0,0,0,.4);transform:translateX(calc(var(--i,0) * 100%));transition:transform .45s var(--ease)}
+.shots{position:relative;margin-top:26px;aspect-ratio:16/10;border-radius:18px;border:.5px solid rgba(255,255,255,.14);overflow:hidden;box-shadow:0 40px 100px -40px rgba(0,0,0,.9)}
+.shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.02);transition:opacity .6s var(--ease),transform .9s var(--ease)}
+.shots img.on{opacity:1;transform:none}
+.viewnote{margin-top:14px;font-size:15px;color:var(--muted);min-height:24px}
+
+/* install */
+.install{margin-top:28px;padding:26px;border-radius:22px;border:.5px solid var(--line);background:var(--card);text-align:left}
+.install h3{margin:0 0 6px;font-size:19px;letter-spacing:-.02em}
+.install p{margin:0 0 16px;font-size:15.5px;color:var(--muted)}
+.install ol{margin:14px 0 0;padding-left:20px;font-size:15px;color:var(--muted)}
+.install li{margin:4px 0}
+.install li b{color:var(--text);font-weight:600}
+.cmd{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-radius:12px;background:#000;border:.5px solid var(--line)}
+.cmd code{flex:1;min-width:0;font:13.5px/1.5 var(--mono);color:#d6e9ff;white-space:pre-wrap;word-break:break-all}
+.dl{display:flex;flex-wrap:wrap;gap:10px}
+.install details{margin-top:16px;border:0;border-top:.5px solid var(--line)}
+.install summary{padding:14px 0 10px;font-size:14.5px;font-weight:500;color:var(--muted)}
+.pane{display:none}.pane.on{display:block;animation:fade .5s var(--ease)}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+
+/* faq */
+details{border-bottom:.5px solid var(--line)}
+summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 2px;font-size:17px;font-weight:600;letter-spacing:-.015em;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .35s var(--ease)}
+details[open] summary::after{transform:rotate(-135deg)}
+details p{margin:0 2px 20px;max-width:44em;font-size:15.5px;color:var(--muted)}
+details[open] p{animation:fade .45s var(--ease)}
+
+.final{padding:110px 0 120px;text-align:center}
+footer{padding:30px 0 46px;border-top:.5px solid var(--line);font-size:13.5px;color:var(--dim)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px}
+footer a{color:var(--muted);transition:color .2s}
+footer a:hover{color:var(--text)}
+
+@media (max-width:860px){
+  nav .links{display:none}nav .wrap{justify-content:space-between}
+  .grid3,.grid2,.map{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:.5px solid var(--line)}
+  section{padding:68px 0}.hero{padding-top:48px}.window{--tilt:0deg!important;margin-top:40px}
+  .row code{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}h1 span,.reveal{opacity:1;transform:none;filter:none}.ico path{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<nav id="nav"><div class="wrap">
+  <a class="brand" href="#top"><img src="img/icon.png" alt=""><span>Sort My Files</span></a>
+  <div class="links"><a href="#how">How it works</a><a href="#views">Views</a><a href="#safe">Safety</a><a href="#install">Install</a><a href="#faq">Questions</a></div>
+  <a class="btn sm" href="https://github.com/Sakshammp4/sort-my-files" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.2-3.4-1.2-.5-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-4.9 0-1.1.4-2 1-2.7-.1-.3-.4-1.300.1-2.600 0 0 .8-.3 2.800 1a9.600 9.600 0 0 1 5 0c1.900-1.300 2.700-1 2.700-1 .6 1.300.2 2.300.1 2.600.6.700 1 1.600 1 2.700 0 3.800-2.300 4.600-4.600 4.900.4.300.700.900.700 1.900v2.800c0 .3.200.6.700.5A10 10 0 0 0 12 2z"/></svg>GitHub</a>
+</div></nav>
+
+<main id="top">
+<header class="hero"><div class="wrap">
+  <span class="pill"><b></b>Free and open source · Windows, Mac and Linux</span>
+  <h1 id="h1">Your Downloads folder, <em>sorted in seconds.</em></h1>
+  <p class="lead">Sort My Files turns a messy Downloads folder or Desktop into tidy folders. You see the plan first, nothing is deleted, and one click puts everything back.</p>
+  <div class="cta">
+    <a class="btn primary" id="ctaMain" href="#install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14"/></svg><span id="ctaText">Download free</span></a>
+    <a class="btn" href="demo/?view=globe" target="_blank" rel="noopener">Try the live demo</a>
+  </div>
+  <p class="under" id="under">No account. No upload. Works offline.</p>
+  <div class="window" id="window">
+    <div class="bar"><i></i><i></i><i></i><span>Sort My Files · live demo with 1,000 made-up files</span></div>
+    <div class="screen" id="screen"><img src="img/globe.png" alt="Sort My Files sorting 1,000 files from a globe into twelve folders" id="poster"></div>
+  </div>
+  <div class="stats reveal">
+    <div><b data-count="1000">0</b><span>files in the demo</span></div>
+    <div><b data-count="20" data-suffix=" s">0</b><span>to sort them all</span></div>
+    <div><b data-count="0">0</b><span>files deleted, ever</span></div>
+    <div><b data-count="1">0</b><span>click to undo</span></div>
+  </div>
+</div></header>
+
+<section id="how"><div class="wrap">
+  <p class="eyebrow reveal">How it works</p>
+  <h2 class="reveal">Three steps. The last one is optional.</h2>
+  <div class="grid3">
+    <div class="card reveal"><span class="num">1</span><h3>Open it</h3><p>Sort My Files reads your Downloads folder and Desktop and works out what every file is: a photo, a video, an invoice, an old installer.</p></div>
+    <div class="card reveal" style="--d:90ms"><span class="num">2</span><h3>Watch the plan</h3><p>Every file flies to the folder it would go to. Nothing has moved yet. Switch off any kind of file you want to leave alone.</p></div>
+    <div class="card reveal" style="--d:180ms"><span class="num">3</span><h3>Press Move</h3><p>Your files go to their folders in about a second. Changed your mind? Undo puts every file back where it was.</p></div>
+  </div>
+  <p class="eyebrow reveal" style="margin-top:84px">Where everything goes</p>
+  <h2 class="reveal">Twelve kinds of files. One home each.</h2>
+  <div class="map">
+    <div class="row reveal" style="--c:#ff375f"><i></i><span><b>Photos</b><small>jpg, png, heic, raw…</small></span><code>Pictures</code></div>
+    <div class="row reveal" style="--c:#64d2ff"><i></i><span><b>Screenshots</b><small>found by their names</small></span><code>Pictures/Screenshots</code></div>
+    <div class="row reveal" style="--c:#bf5af2"><i></i><span><b>Videos</b><small>mp4, mov, mkv…</small></span><code>Videos</code></div>
+    <div class="row reveal" style="--c:#ff453a"><i></i><span><b>Music</b><small>mp3, wav, m4a…</small></span><code>Music</code></div>
+    <div class="row reveal" style="--c:#0a84ff"><i></i><span><b>Documents</b><small>pdf, docx, txt…</small></span><code>Documents</code></div>
+    <div class="row reveal" style="--c:#30d158"><i></i><span><b>Spreadsheets</b><small>xlsx, csv, numbers…</small></span><code>Documents/Spreadsheets</code></div>
+    <div class="row reveal" style="--c:#ff9f0a"><i></i><span><b>Slides</b><small>pptx, key…</small></span><code>Documents/Slides</code></div>
+    <div class="row reveal" style="--c:#40c8e0"><i></i><span><b>Code</b><small>json, py, html, sql…</small></span><code>Documents/Code</code></div>
+    <div class="row reveal" style="--c:#ac8e68"><i></i><span><b>Archives</b><small>zip, rar, 7z…</small></span><code>Downloads/Archives</code></div>
+    <div class="row reveal" style="--c:#5e5ce6"><i></i><span><b>Installers</b><small>exe, msi, dmg, pkg…</small></span><code>Downloads/Installers</code></div>
+    <div class="row reveal" style="--c:#ffd60a"><i></i><span><b>Duplicates</b><small>same contents, checked byte by byte</small></span><code>Downloads/Duplicates</code></div>
+    <div class="row reveal" style="--c:#98989d"><i></i><span><b>Everything else</b><small>stays put on a Desktop</small></span><code>Downloads/Other</code></div>
+  </div>
+</div></section>
+
+<section id="views" class="center"><div class="wrap">
+  <p class="eyebrow reveal">Three ways to watch</p>
+  <h2 class="reveal">Pick the view you like.</h2>
+  <p class="sub reveal">The sorting is the same. The show is yours to choose.</p>
+  <div class="tabs reveal" id="viewTabs" role="tablist" style="--n:3"><span class="thumb"></span>
+    <button role="tab" aria-selected="true" data-k="globe">Globe</button><button role="tab" aria-selected="false" data-k="stacks">Stacks</button><button role="tab" aria-selected="false" data-k="heap">Heap</button></div>
+  <div class="shots reveal" id="shots">
+    <img class="on" data-k="globe" src="img/globe-dark.png" alt="Globe view: files on a turning sphere fly to folders on both sides" loading="lazy">
+    <img data-k="stacks" src="img/stacks.png" alt="Stacks view: files drop into one stack per kind, like a bar chart" loading="lazy">
+    <img data-k="heap" src="img/heap.png" alt="Heap view: a pile of files in the middle, folder tiles on the right" loading="lazy">
+  </div>
+  <p class="viewnote" id="viewNote">Every file sits on a turning globe, then flies to its folder on the left or right.</p>
+</div></section>
+
+<section id="safe"><div class="wrap">
+  <p class="eyebrow reveal">Safe by design</p>
+  <h2 class="reveal">It moves files. That is all it does.</h2>
+  <div class="grid2">
+    <div class="card reveal"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><h3>You see the plan first</h3><p>Nothing moves until you press Move. You can check every folder's list of files before you do.</p></div>
+    <div class="card reveal" style="--d:80ms"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><h3>Never deletes, never overwrites</h3><p>If a file with the same name is already there, the new one is saved as "name (2)". Both files stay.</p></div>
+    <div class="card reveal"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><h3>One click to undo</h3><p>Every move is written down on your computer. Undo puts each file back where it was, today or next week.</p></div>
+    <div class="card reveal" style="--d:80ms"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><h3>Your files stay with you</h3><p>It runs only on your computer and works offline. Nothing is uploaded. The code is open, so anyone can check.</p></div>
+  </div>
+</div></section>
+
+<section id="install" class="center"><div class="wrap" style="max-width:820px">
+  <p class="eyebrow reveal">Install</p>
+  <h2 class="reveal">Free. Ready in a minute.</h2>
+  <div class="tabs reveal" id="osTabs" role="tablist" style="--n:3"><span class="thumb"></span>
+    <button role="tab" aria-selected="true" data-k="win">Windows</button><button role="tab" aria-selected="false" data-k="mac">Mac</button><button role="tab" aria-selected="false" data-k="linux">Linux</button></div>
+  <div class="install reveal">
+    <div class="pane on" data-k="win">
+      <h3>Windows 10 and 11</h3><p>One small file. Nothing to install.</p>
+      <a class="btn primary" href="https://github.com/Sakshammp4/sort-my-files/releases/latest/download/SortMyFiles.exe">Download SortMyFiles.exe</a>
+      <ol><li>Double-click <b>SortMyFiles.exe</b>.</li><li>Windows may say "Windows protected your PC", because the app is new and not signed. Click <b>More info</b>, then <b>Run anyway</b>.</li><li>The page opens in your browser. Press <b>Sort</b>.</li></ol>
+    </div>
+    <div class="pane" data-k="mac">
+      <h3>Mac</h3><p>Pick your Mac's chip. Not sure? Open the Apple menu and choose About This Mac.</p>
+      <div class="dl"><a class="btn primary" href="https://github.com/Sakshammp4/sort-my-files/releases/latest/download/SortMyFiles-mac-apple-silicon.dmg">Apple silicon (M1 and newer)</a><a class="btn" href="https://github.com/Sakshammp4/sort-my-files/releases/latest/download/SortMyFiles-mac-intel.dmg">Intel</a></div>
+      <ol><li>Open the <b>.dmg</b> and drag <b>Sort My Files</b> into <b>Applications</b>.</li><li>Open it. The first time, macOS says it cannot check the app, because it is new and not signed. Open <b>System Settings › Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</li><li>macOS asks for access to Downloads and Desktop. Click <b>Allow</b>. The page opens in your browser.</li></ol>
+      <details class="alt"><summary>Rather use Terminal? It shows no warning.</summary><div class="cmd"><code>curl -L -o ~/sortmyfiles.pyz https://github.com/Sakshammp4/sort-my-files/releases/latest/download/sortmyfiles.pyz && python3 ~/sortmyfiles.pyz</code><button class="btn sm copy">Copy</button></div></details>
+    </div>
+    <div class="pane" data-k="linux">
+      <h3>Linux</h3><p>For 64-bit Intel and AMD computers.</p>
+      <div class="dl"><a class="btn primary" href="https://github.com/Sakshammp4/sort-my-files/releases/latest/download/SortMyFiles-linux.deb">Ubuntu, Debian, Mint (.deb)</a><a class="btn" href="https://github.com/Sakshammp4/sort-my-files/releases/latest/download/SortMyFiles-linux-x86_64.AppImage">Any other Linux (AppImage)</a></div>
+      <ol><li><b>.deb:</b> double-click the file and press <b>Install</b>. Then open <b>Sort My Files</b> from your apps.</li><li><b>AppImage:</b> right-click the file, open <b>Properties</b> and allow it to run as a program. Then double-click it.</li></ol>
+      <details class="alt"><summary>Rather use Terminal?</summary><div class="cmd"><code>curl -L -o ~/sortmyfiles.pyz https://github.com/Sakshammp4/sort-my-files/releases/latest/download/sortmyfiles.pyz && python3 ~/sortmyfiles.pyz</code><button class="btn sm copy">Copy</button></div></details>
+    </div>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap" style="max-width:820px">
+  <p class="eyebrow reveal">Questions</p>
+  <h2 class="reveal" style="margin-bottom:26px">Good to know.</h2>
+  <details class="reveal"><summary>Is it really free?</summary><p>Yes. Sort My Files is open source under the MIT licence. There is no account, no trial and no paid plan.</p></details>
+  <details class="reveal"><summary>Why do Windows and macOS show a warning?</summary><p>Both warn about every new app that has not paid for a signing certificate. The apps are built from the public code by GitHub itself, and you can read every line. On Windows click "More info", then "Run anyway". On a Mac open System Settings › Privacy &amp; Security and click "Open Anyway".</p></details>
+  <details class="reveal"><summary>Does it upload my files?</summary><p>No. It runs a small page on your own computer and talks only to itself. It works with the internet switched off.</p></details>
+  <details class="reveal"><summary>What if it moves something I wanted to keep?</summary><p>Before moving, switch that kind of file off and it stays where it is. After moving, press Undo and every file goes back to where it was.</p></details>
+  <details class="reveal"><summary>How does it find duplicates?</summary><p>By reading the files, not by their names. Two files are duplicates only when their contents match. The copy moves to a Duplicates folder so you can check it; nothing is deleted.</p></details>
+  <details class="reveal"><summary>Do I see previews of my real files?</summary><p>Yes for photos on every system. On a Mac you also see video frames and the first page of PDFs. On Windows and Linux, other files show a clean file icon for now.</p></details>
+  <details class="reveal"><summary>Can I sort another folder, or a pendrive?</summary><p>Yes. Start it with <code>--folder</code> and the path. Add <code>--inside</code> to keep everything in that folder, in one subfolder per kind.</p></details>
+</div></section>
+
+<section class="final"><div class="wrap">
+  <h2 class="reveal">A tidy computer is one click away.</h2>
+  <p class="sub reveal" style="margin:14px auto 0">Free, open source and gone from your way in a minute.</p>
+  <div class="cta reveal"><a class="btn primary" href="#install">Download free</a><a class="btn" href="https://github.com/Sakshammp4/sort-my-files" target="_blank" rel="noopener">Star on GitHub</a></div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>Sort My Files · MIT licence · made by <a href="https://www.instagram.com/saksham.700x/" target="_blank" rel="noopener">Saksham Gupta</a></span>
+  <span><a href="https://github.com/Sakshammp4/sort-my-files" target="_blank" rel="noopener">Source</a> · <a href="https://github.com/Sakshammp4/sort-my-files/blob/main/docs/PRD.md" target="_blank" rel="noopener">Product notes</a> · <a href="https://github.com/Sakshammp4/sort-my-files/issues" target="_blank" rel="noopener">Report a problem</a></span>
+</div></footer>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REL = 'https://github.com/Sakshammp4/sort-my-files/releases/latest/download/';
+
+// headline: each word rises in turn
+const h1 = $('h1'); let k = 0;
+const wrapWords = node => {
+  for (const child of [...node.childNodes]) {
+    if (child.nodeType === 3) {
+      const frag = document.createDocumentFragment();
+      child.textContent.split(/(\s+)/).forEach(w => { if (!w.trim()) { frag.append(w); return; } const s = document.createElement('span'); s.textContent = w; s.style.animationDelay = (120 + k++ * 70) + 'ms'; frag.append(s); });
+      child.replaceWith(frag);
+    } else wrapWords(child);
+  }
+};
+wrapWords(h1);
+
+// the right download for this computer
+const ua = navigator.userAgent, os = /Windows/i.test(ua) ? 'win' : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? 'mac' : /Linux/i.test(ua) && !/Android/i.test(ua) ? 'linux' : '';
+if (os === 'win') { $('ctaMain').href = REL + 'SortMyFiles.exe'; $('ctaText').textContent = 'Download for Windows'; $('under').textContent = 'One small .exe. No account, no upload. Also for Mac and Linux.'; }
+else if (os === 'mac') { $('ctaText').textContent = 'Get it for Mac'; $('under').textContent = 'A normal Mac app. No account, no upload. Also for Windows and Linux.'; }
+else if (os === 'linux') { $('ctaText').textContent = 'Get it for Linux'; $('under').textContent = 'A .deb or an AppImage. No account, no upload. Also for Windows and Mac.'; }
+
+// tabs with a sliding thumb
+function tabs(id, onPick, first) {
+  const el = $(id), btns = [...el.querySelectorAll('button')];
+  const pick = key => { btns.forEach((b, i) => { const on = b.dataset.k === key; b.setAttribute('aria-selected', on); if (on) el.style.setProperty('--i', i); }); onPick(key); };
+  btns.forEach(b => { b.onclick = () => pick(b.dataset.k); });
+  pick(first || btns[0].dataset.k);
+}
+const NOTES = {globe: 'Every file sits on a turning globe, then flies to its folder on the left or right.', stacks: 'Files drop into one stack per kind. The taller the stack, the more files: a bar chart made of your files.', heap: 'A heap of files in the middle, and folders that fill up beside it.'};
+tabs('viewTabs', key => { document.querySelectorAll('#shots img').forEach(i => i.classList.toggle('on', i.dataset.k === key)); $('viewNote').textContent = NOTES[key]; });
+tabs('osTabs', key => document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.k === key)), os || 'win');
+if (!reduced) { let n = 0; const keys = ['globe', 'stacks', 'heap'], timer = setInterval(() => { if ($('viewTabs').matches(':hover') || $('shots').matches(':hover')) return; n = (n + 1) % 3; $('viewTabs').querySelector('[data-k=' + keys[n] + ']').click(); }, 4200); $('viewTabs').addEventListener('pointerdown', () => clearInterval(timer)); }
+
+// copy buttons
+document.querySelectorAll('.copy').forEach(b => { b.onclick = async () => { const text = b.previousElementSibling.textContent; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch (e) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Press Ctrl+C'; } setTimeout(() => b.textContent = 'Copy', 1800); }; });
+
+// reveal on scroll, count up, card spotlight
+const count = el => { const to = +el.dataset.count, suf = el.dataset.suffix || '', t0 = performance.now(); if (reduced || !to) { el.textContent = to.toLocaleString() + suf; return; } const step = t => { const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 4); el.textContent = Math.round(to * e).toLocaleString() + suf; if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); e.target.querySelectorAll('[data-count]').forEach(count); io.unobserve(e.target); }), {threshold: .15, rootMargin: '0px 0px -6% 0px'});
+document.querySelectorAll('.reveal').forEach((el, i) => { if (el.classList.contains('row')) el.style.setProperty('--d', (i % 2) * 60 + 'ms'); io.observe(el); });
+document.querySelectorAll('.card').forEach(c => c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); }));
+
+// nav, and the app window that straightens as you scroll to it
+const nav = $('nav'), win = $('window');
+const onScroll = () => { nav.classList.toggle('stuck', scrollY > 8); if (!reduced) win.style.setProperty('--tilt', Math.max(0, 6 - scrollY / 60) + 'deg'); };
+addEventListener('scroll', onScroll, {passive: true}); onScroll();
+
+// the live demo inside the window (a still picture on phones)
+const screen = $('screen');
+const fit = () => screen.style.setProperty('--s', screen.clientWidth / 1440);
+addEventListener('resize', fit); fit();
+if (innerWidth >= 760 && !reduced) {
+  const f = document.createElement('iframe');
+  f.title = 'Sort My Files live demo'; f.loading = 'lazy'; f.src = 'demo/?view=globe&loop=1'; f.setAttribute('tabindex', '-1');
+  f.onload = () => setTimeout(() => $('poster').remove(), 600);
+  screen.prepend(f);
+}
+})();
+</script>
+</body>
+</html>

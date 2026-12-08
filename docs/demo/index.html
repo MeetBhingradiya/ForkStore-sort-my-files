@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--SMF-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Sort My Files</title>
+<style>
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --font-d:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --ease:cubic-bezier(.32,.72,0,1);
+  --bg:#f5f5f7;--glow:#ffffff;
+  --surface:#ffffff;--surface-2:#fbfbfd;
+  --text:#1d1d1f;--text-2:#6e6e73;--text-3:#86868b;
+  --hair:rgba(0,0,0,.09);--hair-2:rgba(0,0,0,.05);
+  --fill:rgba(0,0,0,.05);--fill-2:rgba(0,0,0,.085);
+  --accent:#0071e3;--accent-hi:#0077ed;
+  --ok:#1f9d48;--warn:#c93400;
+  --bar:rgba(245,245,247,.72);--seg-thumb:#ffffff;
+  --shadow-s:0 1px 2px rgba(0,0,0,.04);
+  --shadow-m:0 1px 2px rgba(0,0,0,.03),0 12px 32px -14px rgba(0,0,0,.14);
+  --shadow-l:0 0 0 .5px rgba(0,0,0,.08),0 30px 80px -20px rgba(0,0,0,.35);
+  --scrim:rgba(0,0,0,.16);--dots:rgba(0,0,0,.07);
+  --c-img:#ff2d55;--c-shot:#32ade6;--c-vid:#af52de;--c-aud:#ff3b30;--c-doc:#007aff;--c-sheet:#34c759;
+  --c-slide:#ff9500;--c-arch:#a2845e;--c-inst:#5856d6;--c-code:#30b0c7;--c-dup:#e0a100;--c-other:#8e8e93;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#000000;--glow:#141416;
+  --surface:#1c1c1e;--surface-2:#232325;
+  --text:#f5f5f7;--text-2:#a1a1a6;--text-3:#6e6e73;
+  --hair:rgba(255,255,255,.11);--hair-2:rgba(255,255,255,.07);
+  --fill:rgba(255,255,255,.08);--fill-2:rgba(255,255,255,.13);
+  --accent:#0a84ff;--accent-hi:#2b95ff;
+  --ok:#30d158;--warn:#ff9f0a;
+  --bar:rgba(0,0,0,.7);--seg-thumb:#636366;
+  --shadow-s:0 0 0 .5px rgba(255,255,255,.05);
+  --shadow-m:0 0 0 .5px rgba(255,255,255,.05),0 12px 32px -14px rgba(0,0,0,.7);
+  --shadow-l:0 0 0 .5px rgba(255,255,255,.12),0 30px 80px -20px rgba(0,0,0,.85);
+  --scrim:rgba(0,0,0,.45);--dots:rgba(255,255,255,.07);
+  --c-img:#ff375f;--c-shot:#64d2ff;--c-vid:#bf5af2;--c-aud:#ff453a;--c-doc:#0a84ff;--c-sheet:#30d158;
+  --c-slide:#ff9f0a;--c-arch:#ac8e68;--c-inst:#5e5ce6;--c-code:#40c8e0;--c-dup:#ffd60a;--c-other:#98989d;
+}}
+:root[data-theme=dark]{
+  --bg:#000000;--glow:#141416;
+  --surface:#1c1c1e;--surface-2:#232325;
+  --text:#f5f5f7;--text-2:#a1a1a6;--text-3:#6e6e73;
+  --hair:rgba(255,255,255,.11);--hair-2:rgba(255,255,255,.07);
+  --fill:rgba(255,255,255,.08);--fill-2:rgba(255,255,255,.13);
+  --accent:#0a84ff;--accent-hi:#2b95ff;
+  --ok:#30d158;--warn:#ff9f0a;
+  --bar:rgba(0,0,0,.7);--seg-thumb:#636366;
+  --shadow-s:0 0 0 .5px rgba(255,255,255,.05);
+  --shadow-m:0 0 0 .5px rgba(255,255,255,.05),0 12px 32px -14px rgba(0,0,0,.7);
+  --shadow-l:0 0 0 .5px rgba(255,255,255,.12),0 30px 80px -20px rgba(0,0,0,.85);
+  --scrim:rgba(0,0,0,.45);--dots:rgba(255,255,255,.07);
+  --c-img:#ff375f;--c-shot:#64d2ff;--c-vid:#bf5af2;--c-aud:#ff453a;--c-doc:#0a84ff;--c-sheet:#30d158;
+  --c-slide:#ff9f0a;--c-arch:#ac8e68;--c-inst:#5e5ce6;--c-code:#40c8e0;--c-dup:#ffd60a;--c-other:#98989d;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--bg);overflow-x:clip}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.47 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;transition:background-color .4s var(--ease),color .4s var(--ease)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(1100px 520px at 72% -8%,var(--glow),transparent 72%)}
+button{font:inherit;color:inherit;letter-spacing:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.app{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:0 32px 36px}
+
+/* toolbar */
+.bar{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:56px}
+.bar::before{content:"";position:absolute;top:0;bottom:0;left:50%;z-index:-1;width:100vw;transform:translateX(-50%);background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 .5px 0 transparent;transition:box-shadow .25s}
+.bar.scrolled::before{box-shadow:0 .5px 0 var(--hair)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;letter-spacing:-.015em}
+.logo{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(165deg,#4a4a4e 0%,#232325 55%,#0e0e10 100%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),0 0 0 .5px rgba(255,255,255,.14),0 1px 2px rgba(0,0,0,.3)}
+.logo svg{width:100%;height:100%}
+.tools{grid-column:3;justify-self:end;display:flex;gap:6px}
+.iconbtn{width:32px;height:32px;border-radius:50%;border:0;padding:0;background:transparent;display:grid;place-items:center;color:var(--text-2);cursor:pointer;transition:background-color .2s,color .2s,transform .1s ease-out}
+.iconbtn:hover{background:var(--fill);color:var(--text)}
+.iconbtn:active{transform:scale(.92)}
+.iconbtn svg{width:18px;height:18px}
+.seg{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:2px;border-radius:9px;background:var(--fill)}
+.seg button{position:relative;z-index:1;border:0;background:none;height:28px;padding:0 18px;font-size:13px;font-weight:500;color:var(--text-2);cursor:pointer;border-radius:7px;transition:color .3s}
+.seg button[aria-pressed=true]{color:var(--text)}
+.seg .thumb{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:7px;background:var(--seg-thumb);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);transition:transform .45s var(--ease)}
+.seg[data-i="1"] .thumb{transform:translateX(100%)}
+.seg3 .thumb{width:calc(33.333% - 1.4px)}
+.seg3[data-i="2"] .thumb{transform:translateX(200%)}
+.seg3 button{padding:0 13px}
+.tools{align-items:center}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+
+/* hero */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;padding:38px 0 22px}
+.eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:14px;font-weight:600;color:var(--text-2)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--text-3);transition:background-color .3s}
+.dot[data-tone=busy]{background:var(--accent)}
+.dot[data-tone=ok]{background:var(--ok)}
+.dot[data-tone=warn]{background:var(--warn)}
+h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
+.path{margin:8px 0 0;color:var(--text-3);font-size:14px}
+.stats{display:flex;margin:0}
+.stats div{padding:0 22px;min-width:104px;border-left:.5px solid var(--hair)}
+.stats div:first-child{border-left:0}
+.stats dt{margin-bottom:3px;font-size:12px;font-weight:500;color:var(--text-2)}
+.stats dd{margin:0;font:600 28px/1.1 var(--font-d);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* storage breakdown */
+.storage{padding:16px 18px 14px;border-radius:18px;background:var(--surface);border:.5px solid var(--hair-2);box-shadow:var(--shadow-s)}
+.storage-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-size:13px;color:var(--text-2)}
+.storage-head b{font-weight:600;color:var(--text)}
+.track{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--fill)}
+.sb{position:relative;min-width:4px;background:color-mix(in srgb,var(--c) 20%,transparent);transition:flex-grow .7s var(--ease),opacity .35s}
+.sb i{position:absolute;inset:0 auto 0 0;width:0;background:var(--c);transition:width .4s var(--ease)}
+.sb.off{opacity:.28}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--text-2)}
+.legend li{display:flex;align-items:center;gap:6px;transition:opacity .35s}
+.legend li.off{opacity:.4}
+.legend i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.legend b{font-weight:500;color:var(--text)}
+
+/* main */
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:20px;margin-top:20px;align-items:stretch}
+.stage{position:relative;display:grid;place-items:center;min-height:clamp(460px,calc(100vh - 330px),640px);border-radius:24px;background:var(--surface);border:.5px solid var(--hair-2);box-shadow:var(--shadow-m);overflow:hidden;isolation:isolate}
+.stage::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(var(--dots) 1px,transparent 1.2px);background-size:20px 20px;-webkit-mask-image:radial-gradient(70% 62% at 50% 46%,#000 30%,transparent 100%);mask-image:radial-gradient(70% 62% at 50% 46%,#000 30%,transparent 100%)}
+.stage::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(55% 45% at 50% 44%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 72%)}
+.panel{grid-area:1/1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%;max-width:450px;padding:32px 24px;text-align:center;transition:opacity .45s var(--ease),transform .6s var(--ease),filter .45s var(--ease)}
+.panel.out{opacity:0;transform:translateY(10px) scale(.98);filter:blur(6px);pointer-events:none}
+.panel h2{margin:20px 0 8px;font:600 27px/1.15 var(--font-d);letter-spacing:-.026em}
+.panel p{margin:0;font-size:14.5px;line-height:1.5;color:var(--text-2)}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
+.stage-cap{position:absolute;left:0;right:0;bottom:18px;z-index:1;text-align:center;font-size:13px;color:var(--text-3);font-variant-numeric:tabular-nums;transition:opacity .4s var(--ease)}
+.stage-cap.out{opacity:0}
+
+.btn{appearance:none;height:36px;padding:0 18px;border:0;border-radius:980px;background:var(--fill);color:var(--text);font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .2s,transform .1s ease-out,opacity .2s}
+.btn:hover{background:var(--fill-2)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-hi)}
+.btn.lg{height:44px;padding:0 26px;font-size:15px}
+.btn{max-width:100%}
+.btn.quiet{height:auto;min-height:32px;padding:6px 14px;line-height:1.3;white-space:normal;background:transparent;color:var(--accent)}
+.btn.quiet:hover{background:var(--fill)}
+.btn:disabled{opacity:.38;cursor:default;transform:none}
+.callout{margin:18px 0 0;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.45;text-align:left;background:color-mix(in srgb,var(--warn) 11%,transparent);color:var(--warn)}
+.callout.info{background:var(--fill);color:var(--text-2)}
+.note{min-height:20px;margin:16px 0 0;font-size:13px;color:var(--text-3)}
+.note.warn{color:var(--warn)}
+
+/* idle illustration: a fan of files */
+.fan{position:relative;width:260px;height:116px}
+.fan img{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(0,0,0,.2));opacity:0;transform:translateY(12px) scale(.86);transition:transform .9s var(--ease),opacity .5s var(--ease)}
+.fan.in img{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r))}
+.stage:hover .fan.in img{transform:translate(calc(var(--x) * 1.24),calc(var(--y) * 1.15 - 4px)) rotate(calc(var(--r) * 1.25))}
+
+/* result check */
+.check{width:64px;height:64px}
+.check circle{fill:none;stroke:var(--ok);stroke-width:2.5;stroke-dasharray:183;stroke-dashoffset:183}
+.check path{fill:none;stroke:var(--ok);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40}
+.check.draw circle{animation:draw .75s var(--ease) forwards}
+.check.draw path{animation:draw .45s .4s var(--ease) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.donut{position:relative;width:136px;height:136px}
+.donut svg{width:100%;height:100%;overflow:visible}
+.donut circle{fill:none;stroke-width:11;transition:stroke-dasharray .8s var(--ease),stroke-dashoffset .8s var(--ease),stroke .35s var(--ease)}
+.donut .base{stroke:var(--fill)}
+.donut-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-c b{font:600 30px/1 var(--font-d);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.donut-c span{margin-top:3px;font-size:12px;color:var(--text-2)}
+.busy{width:220px;height:4px;margin-top:22px;border-radius:2px;background:var(--fill);overflow:hidden}
+.busy i{display:block;width:38%;height:100%;border-radius:2px;background:var(--accent);animation:slide 1.15s var(--ease) infinite}
+@keyframes slide{from{transform:translateX(-110%)}to{transform:translateX(270%)}}
+
+/* categories */
+.cats-head{display:flex;justify-content:space-between;align-items:baseline;margin:4px 4px 10px}
+.cats-head h3{margin:0;font:600 17px/1.2 var(--font-d);letter-spacing:-.02em}
+.cats-head span{font-size:12.5px;color:var(--text-3)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.card{--c:var(--c-other);position:relative;border-radius:16px;background:var(--surface);border:.5px solid var(--hair-2);box-shadow:var(--shadow-s);overflow:hidden;transition:box-shadow .35s var(--ease),opacity .35s var(--ease)}
+.card:hover{box-shadow:var(--shadow-m)}
+.card.empty{opacity:.45}
+.card.gone{display:none}
+.hit{display:flex;flex-direction:column;width:100%;height:100%;padding:13px 14px 15px;border:0;background:none;text-align:left;cursor:pointer;transition:transform .12s ease-out}
+.hit:active{transform:scale(.98)}
+.card.empty .hit{cursor:default}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.ct{flex:none;font:600 22px/1.15 var(--font-d);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.sz{flex:none;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.card.picking .minis{margin-right:44px}
+.ico{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.ico svg{width:19px;height:19px}
+.nm{min-width:0;overflow:hidden;font-size:14.5px;font-weight:600;letter-spacing:-.015em;white-space:nowrap;text-overflow:ellipsis}
+.sub{min-width:0;margin-top:1px;overflow:hidden;font-size:12px;color:var(--text-3);white-space:nowrap;text-overflow:ellipsis}
+.minis{position:relative;flex:none;width:64px;height:22px;transition:margin .35s var(--ease)}
+.mini{position:absolute;top:0;width:22px;height:22px;border-radius:6px;background:var(--fill) center/cover no-repeat;box-shadow:0 0 0 1.5px var(--surface),0 1px 3px rgba(0,0,0,.2)}
+.num{display:flex;align-items:baseline;gap:6px;min-width:0}
+.num b{font:600 24px/1.15 var(--font-d);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.num small{font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.prog{position:absolute;left:0;right:0;bottom:0;height:2px}
+.prog i{display:block;width:0;height:100%;background:var(--c);transition:width .3s var(--ease)}
+.card .top,.card .row{transition:opacity .3s var(--ease)}
+.card.off .top,.card.off .row{opacity:.35}
+.switch{position:absolute;top:20px;right:14px;width:34px;height:20px;padding:0;border:0;border-radius:10px;background:var(--fill-2);cursor:pointer;transition:background-color .25s}
+.switch i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .35s var(--ease)}
+.switch[aria-checked=true]{background:var(--ok)}
+.switch[aria-checked=true] i{transform:translateX(14px)}
+
+.foot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin-top:28px;font-size:12px;color:var(--text-3)}
+.foot span{display:inline-flex;align-items:center;gap:6px}
+.foot svg{width:13px;height:13px}
+
+/* sheet + alert */
+.scrim{position:fixed;inset:0;z-index:50;background:var(--scrim);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .35s var(--ease)}
+.scrim.show{opacity:1}
+.sheet{--c:var(--c-other);position:fixed;left:50%;top:50%;z-index:51;display:flex;flex-direction:column;width:min(580px,calc(100vw - 32px));max-height:min(74vh,720px);border-radius:22px;background:var(--surface);box-shadow:var(--shadow-l);opacity:0;transform:translate(-50%,-50%) scale(.86);transition:transform .5s var(--ease),opacity .3s var(--ease)}
+.sheet.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.sheet header{display:flex;align-items:center;gap:14px;padding:20px 56px 12px 20px}
+.sheet .ico{width:48px;height:48px;border-radius:13px}
+.sheet .ico svg{width:26px;height:26px}
+.sheet h4{margin:0;font:600 21px/1.2 var(--font-d);letter-spacing:-.022em}
+.sheet-sub{font-size:13px;color:var(--text-2)}
+.sheet .close{position:absolute;top:16px;right:16px;background:var(--fill)}
+.dest{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin:0 20px 12px;padding:6px 10px;border-radius:8px;background:var(--fill);font-size:12.5px;color:var(--text-2)}
+.dest svg{width:13px;height:13px}
+.rows{margin:0;padding:0 8px 10px;overflow:auto;list-style:none;border-top:.5px solid var(--hair-2)}
+.rows li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;padding:7px 12px;border-radius:10px}
+.rows li:first-child{margin-top:8px}
+.rows li:hover{background:var(--fill)}
+.rows .th{width:34px;height:34px;border-radius:8px;background:var(--fill) center/cover no-repeat;box-shadow:0 0 0 .5px var(--hair)}
+.rows .fn{overflow:hidden;font-size:13.5px;white-space:nowrap;text-overflow:ellipsis}
+.rows .fs{font-size:12.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.rows .more{display:block;padding:10px 12px;font-size:12.5px;color:var(--text-3)}
+.alert{position:fixed;left:50%;top:50%;z-index:52;width:min(340px,calc(100vw - 32px));padding:24px 20px 16px;border-radius:18px;background:var(--surface);box-shadow:var(--shadow-l);text-align:center;opacity:0;transform:translate(-50%,-50%) scale(1.07);transition:transform .32s var(--ease),opacity .2s var(--ease)}
+.alert.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.alert .logo{width:54px;height:54px;margin:0 auto 14px;border-radius:13px}
+.alert .logo svg{width:100%;height:100%}
+.alert h4{margin:0 0 6px;font:600 17px/1.25 var(--font-d);letter-spacing:-.015em}
+.alert p{margin:0 0 18px;font-size:13px;line-height:1.45;color:var(--text-2)}
+.alert .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.alert .btn{height:32px;border-radius:9px;font-size:13.5px}
+
+#settle{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none}
+
+/* view "globe": the files sit on a turning sphere, the categories stand on both sides */
+[data-view=globe] .main{grid-template-columns:minmax(0,1fr) minmax(360px,1.25fr) minmax(0,1fr);gap:10px 18px;align-items:center}
+[data-view=globe] .main > section:last-child,[data-view=globe] .grid{display:contents}
+[data-view=globe] .cats-head{display:none}
+[data-view=globe] .stage{grid-column:2;grid-row:1 / span 6;align-self:stretch;min-height:clamp(470px,calc(100vh - 405px),640px)}
+[data-view=globe] .hit{display:grid;grid-template-columns:34px minmax(0,1fr) 64px auto;column-gap:12px;align-items:center;height:auto;padding:11px 14px 12px}
+[data-view=globe] .top,[data-view=globe] .row{display:contents}
+[data-view=globe] .ico{grid-area:1 / 1 / 3 / 2}
+[data-view=globe] .nm{grid-area:1 / 2}
+[data-view=globe] .sub{grid-area:2 / 2;margin:0}
+[data-view=globe] .minis{grid-area:1 / 3 / 3 / 4;margin:0}
+[data-view=globe] .ct{grid-area:1 / 4;font-size:20px;text-align:right}
+[data-view=globe] .sz{grid-area:2 / 4;text-align:right}
+[data-view=globe] .card .hit{transition:padding .35s var(--ease),opacity .3s var(--ease),transform .12s ease-out}
+[data-view=globe] .card.picking .hit{padding-right:60px}
+[data-view=globe] .card.off .hit{opacity:.4}
+[data-view=globe] .switch{top:50%;margin-top:-10px}
+
+/* view "stacks": the files rain into one column per category, a bar chart made of the files themselves */
+[data-view=stacks] .main{grid-template-columns:minmax(0,1fr);gap:10px}
+[data-view=stacks] .storage{display:none}
+[data-view=stacks] .stage{min-height:clamp(440px,calc(100vh - 372px),640px)}
+[data-view=stacks] .cats-head{display:none}
+[data-view=stacks] .grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+[data-view=stacks] .card.empty{display:none}
+[data-view=stacks] .hit{padding:10px 10px 11px}
+[data-view=stacks] .top{margin-bottom:8px}
+[data-view=stacks] .minis,[data-view=stacks] .sub{display:none}
+[data-view=stacks] .ico{width:28px;height:28px;border-radius:8px}
+[data-view=stacks] .ico svg{width:16px;height:16px}
+[data-view=stacks] .row{flex-direction:column-reverse;align-items:flex-start;gap:0}
+[data-view=stacks] .nm{max-width:100%;font-size:12.5px}
+[data-view=stacks] .ct{font-size:20px}
+[data-view=stacks] .switch{top:14px;right:10px;transform:scale(.85);transform-origin:right center}
+[data-view=stacks] #result{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px 14px;align-self:start;max-width:none;padding:18px 22px;text-align:left}
+[data-view=stacks] #result .donut,[data-view=stacks] #result .check{display:none!important}
+[data-view=stacks] #result h2{grid-area:1 / 1;margin:0;font-size:21px}
+[data-view=stacks] #result #rText{grid-area:2 / 1}
+[data-view=stacks] #result #rActions{grid-area:1 / 2 / 3 / 3;margin:0}
+[data-view=stacks] #result .actions:not(#rActions){grid-area:1 / 3 / 3 / 4;margin:0}
+[data-view=stacks] #result .busy{grid-area:1 / 2 / 3 / 4;margin:0}
+[data-view=stacks] #result .note{grid-area:3 / 1 / 4 / 4;min-height:0;margin:4px 0 0}
+
+@media (max-width:1020px){
+  [data-view=globe] .main{grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-view=globe] .stage{grid-column:1 / -1!important;grid-row:auto!important}
+  [data-view=globe] .card{grid-column:auto!important;grid-row:auto!important}
+  [data-view=stacks] .grid{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:1020px){.main{grid-template-columns:1fr}.stage{min-height:440px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:860px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){#viewSeg{display:none}}
+@media (max-width:720px){
+  .app{padding:0 16px 28px}.bar{margin:0 -16px;padding:0 16px;grid-template-columns:auto 1fr auto}.seg{justify-self:center}
+  .brand span:last-child{display:none}.hero{flex-direction:column;align-items:flex-start;gap:18px;padding-top:28px}
+  h1{font-size:40px}.stats{flex-wrap:wrap;row-gap:12px}.stats div{padding:0 16px 0 0;border:0;min-width:84px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+@media (prefers-reduced-transparency:reduce){.bar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}.scrim{-webkit-backdrop-filter:none;backdrop-filter:none}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="app">
+  <header class="bar" id="bar">
+    <div class="brand"><span class="logo" id="logo"></span><span>Sort My Files</span></div>
+    <div class="seg" id="srcSeg" role="group" aria-label="Folder to tidy" data-i="0"><span class="thumb"></span><button type="button" id="srcDl" aria-pressed="true">Downloads</button><button type="button" id="srcDk" aria-pressed="false">Desktop</button></div>
+    <div class="tools"><div class="seg seg3" id="viewSeg" role="group" aria-label="View" data-i="0"><span class="thumb"></span><button type="button" data-view="globe">Globe</button><button type="button" data-view="stacks">Stacks</button><button type="button" data-view="classic">Heap</button></div><button type="button" class="iconbtn" id="btnTheme" aria-label="Appearance"></button></div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow" aria-live="polite"><span class="dot" id="statusDot"></span><span id="statusText">Loading</span></p>
+      <h1 id="title">Downloads</h1>
+      <p class="path" id="path">&nbsp;</p>
+    </div>
+    <dl class="stats">
+      <div><dt>Files</dt><dd id="sTotal">0</dd></div>
+      <div><dt>Sorted</dt><dd id="sDone">0</dd></div>
+      <div><dt>Categories</dt><dd id="sCats">0</dd></div>
+      <div><dt>Size</dt><dd id="sSize">0</dd></div>
+    </dl>
+  </section>
+
+  <section class="storage" aria-label="Size by category">
+    <div class="storage-head"><span>Size by category</span><span id="storeTotal"></span></div>
+    <div class="track" id="track"></div>
+    <ul class="legend" id="legend"></ul>
+  </section>
+
+  <main class="main">
+    <section class="stage" id="stage">
+      <canvas id="settle" aria-hidden="true"></canvas>
+      <div class="panel out" id="start" hidden>
+        <div class="fan" id="fan"></div>
+        <h2 id="startTitle">&nbsp;</h2>
+        <p id="cap"></p>
+        <div class="actions">
+          <button type="button" class="btn primary lg" id="btnGo"></button>
+          <button type="button" class="btn" id="btnRetry" hidden>Try again</button>
+        </div>
+        <div class="actions" id="extras">
+          <button type="button" class="btn quiet" id="btnUndoLast" hidden></button>
+          <a class="btn quiet" id="btnGet" href="https://github.com/Sakshammp4/sort-my-files#install" target="_blank" rel="noopener" hidden>Get the app</a>
+        </div>
+        <p class="callout" id="startNote" hidden></p>
+      </div>
+      <div class="panel out" id="result" hidden>
+        <div class="donut" id="donut" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="base" cx="60" cy="60" r="50"/><g id="donutSegs" transform="rotate(-90 60 60)"></g></svg><div class="donut-c"><b id="donutN">0</b><span id="donutL">files</span></div></div>
+        <svg class="check" id="check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" transform="rotate(-90 32 32)"/><path d="M20.5 33.5l8 8L44 25.5"/></svg>
+        <h2 id="rTitle"></h2>
+        <p id="rText"></p>
+        <div class="actions" id="rActions">
+          <button type="button" class="btn primary lg" id="btnApply"></button>
+          <button type="button" class="btn lg" id="btnUndo" hidden>Undo</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn quiet" id="btnReplay">Replay</button>
+          <button type="button" class="btn quiet" id="btnBack">Back</button>
+        </div>
+        <div class="busy" id="busy" hidden><i></i></div>
+        <p class="note" id="note"></p>
+      </div>
+      <div class="stage-cap out" id="stageCap"></div>
+    </section>
+
+    <section aria-label="Categories">
+      <div class="cats-head"><h3>Categories</h3><span id="catsHint">Click one to see its files</span></div>
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden>
+  <header>
+    <span class="ico" id="shIco"></span>
+    <div><h4 id="shTitle"></h4><div class="sheet-sub" id="shSub"></div></div>
+    <button type="button" class="iconbtn close" id="shClose" aria-label="Close"></button>
+  </header>
+  <div class="dest" id="shDest"></div>
+  <ul class="rows" id="shRows"></ul>
+</div>
+<div class="alert" id="alert" role="alertdialog" aria-modal="true" aria-labelledby="alTitle" hidden>
+  <div class="logo" id="alLogo"></div>
+  <h4 id="alTitle"></h4>
+  <p id="alText"></p>
+  <div class="row"><button type="button" class="btn" id="alCancel">Cancel</button><button type="button" class="btn primary" id="alOk">Move</button></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const SV = window.SMF || null;             // set by the local helper; missing when the page is opened on its own (the demo)
+const QS = new URLSearchParams(location.search);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (v, k) => { const x = Math.sin(v * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+const plural = (n, w, ws) => n.toLocaleString() + ' ' + (n === 1 ? w : (ws || w + 's'));
+const fmtSize = b => b <= 0 ? '0 KB' : b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(b >= 1e8 ? 0 : 1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+
+// ============ kinds of files ============
+// The helper decides what kind each file is and where it goes; the page only draws it.
+const CATS = [
+  {id: 'img', name: 'Photos'}, {id: 'shot', name: 'Screenshots'}, {id: 'vid', name: 'Videos'}, {id: 'aud', name: 'Music'},
+  {id: 'doc', name: 'Documents'}, {id: 'sheet', name: 'Spreadsheets'}, {id: 'slide', name: 'Slides'}, {id: 'arch', name: 'Archives'},
+  {id: 'inst', name: 'Installers'}, {id: 'code', name: 'Code'}, {id: 'dup', name: 'Duplicates'}, {id: 'other', name: 'Other'},
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+const extOf = n => { const i = n.lastIndexOf('.'); return i > 0 ? n.slice(i + 1).toLowerCase() : ''; };
+
+// ============ icons (SF Symbols-like line glyphs, also drawn on the canvas tiles) ============
+const RR = (x, y, w, h, r) => `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 -${r} ${r}h-${w - 2 * r}a${r} ${r} 0 0 1 -${r} -${r}v-${h - 2 * r}a${r} ${r} 0 0 1 ${r} -${r}z`;
+const CI = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 -${2 * r} 0z`;
+const ICONS = {
+  img:   [RR(3, 5, 18, 14, 3), CI(9, 10, 1.6), 'M3.8 16.4l4.4-4.2 3.9 3.7 2.6-2.5 5.4 5.1'],
+  shot:  ['M4 8.5v-2A2.5 2.5 0 0 1 6.5 4h2', 'M15.5 4h2A2.5 2.5 0 0 1 20 6.5v2', 'M20 15.5v2a2.5 2.5 0 0 1 -2.5 2.5h-2', 'M8.5 20h-2A2.5 2.5 0 0 1 4 17.5v-2', CI(12, 12, 3.2)],
+  vid:   [RR(3, 5, 18, 14, 3), {d: 'M10.2 9.3v5.4l4.5-2.7z', fill: 1}],
+  aud:   ['M9 17.5V6.6l10-2.1v10.9', CI(6.6, 17.5, 2.4), CI(16.6, 15.4, 2.4)],
+  doc:   ['M13.5 3h-6A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5 -2.5V8.5z', 'M13.5 3v3.5a2 2 0 0 0 2 2H19', 'M8.6 13h6.8', 'M8.6 16.5h4.6'],
+  sheet: [RR(3.5, 4.5, 17, 15, 2.8), 'M3.5 9.5h17', 'M3.5 14.5h17', 'M9.5 4.5v15'],
+  slide: [RR(3, 4, 18, 12.5, 2.5), 'M12 16.5V20', 'M8.5 20h7', 'M7.5 12.5l3-3 2.5 2.2 3.5-3.7'],
+  arch:  [RR(3.5, 4, 17, 5, 1.6), 'M5 9v8.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5 -2.5V9', 'M10 13h4'],
+  inst:  [RR(4, 4, 16, 16, 4.5), 'M12 7.8v7.4', 'M8.9 12.3l3.1 3.1 3.1-3.1'],
+  code:  ['M8.5 7.5L4 12l4.5 4.5', 'M15.5 7.5L20 12l-4.5 4.5', 'M13.6 5.5l-3.2 13'],
+  dup:   [RR(8, 8, 12, 12, 2.6), 'M16 8V6.6A2.6 2.6 0 0 0 13.4 4H6.6A2.6 2.6 0 0 0 4 6.6v6.8A2.6 2.6 0 0 0 6.6 16H8'],
+  other: ['M3.5 7.4A2.4 2.4 0 0 1 5.9 5h3.3a2 2 0 0 1 1.4.6l1.3 1.3a2 2 0 0 0 1.4.6h4.8a2.4 2.4 0 0 1 2.4 2.4v6.7a2.4 2.4 0 0 1 -2.4 2.4H5.9a2.4 2.4 0 0 1 -2.4 -2.4z', 'M10.5 11.3a1.6 1.6 0 1 1 2.3 1.4c-.5.3-.8.6-.8 1.2', {d: CI(12, 16.2, .6), fill: 1}],
+  // interface glyphs
+  home:  ['M4.5 11.2L12 5l7.5 6.2V18a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2z', 'M12 9.6v6.2', 'M9.4 13.3l2.6 2.6 2.6-2.6'],
+  auto:  [CI(12, 12, 8), {d: 'M12 4a8 8 0 0 1 0 16z', fill: 1}],
+  sun:   [CI(12, 12, 3.6), 'M12 3.5v1.8', 'M12 18.7v1.8', 'M3.5 12h1.8', 'M18.7 12h1.8', 'M6 6l1.3 1.3', 'M16.7 16.7L18 18', 'M6 18l1.3-1.3', 'M16.7 7.3L18 6'],
+  moon:  ['M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.2 6.2 0 0 0 10.1 10.1z'],
+  close: ['M7.5 7.5l9 9', 'M16.5 7.5l-9 9'],
+  arrow: ['M5 12h14', 'M13.5 6.5L19 12l-5.5 5.5'],
+  lock:  [RR(5, 10.5, 14, 10, 2.5), 'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5'],
+  shield:['M12 3.5l7 2.6v5.4c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6.1z', 'M9 12l2.2 2.2L15.3 10'],
+  undo:  ['M9 7.5L5 11.5l4 4', 'M5 11.5h9.5a4.5 4.5 0 0 1 0 9H12'],
+};
+const svgIcon = (id, sw = 1.7) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+  ICONS[id].map(p => typeof p === 'string' ? `<path d="${p}"/>` : `<path d="${p.d}" fill="currentColor" stroke="none"/>`).join('') + '</svg>';
+
+// ============ theme ============
+const root = document.documentElement;
+const mqDark = matchMedia('(prefers-color-scheme: dark)');
+let themePref = null;
+try { themePref = localStorage.getItem('smf-theme'); } catch (e) {}
+const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : mqDark.matches;
+const cssVar = n => getComputedStyle(root).getPropertyValue(n).trim();
+function applyTheme() {
+  if (themePref === 'light' || themePref === 'dark') root.dataset.theme = themePref; else delete root.dataset.theme;
+  const b = $('btnTheme'), label = {light: 'Light', dark: 'Dark'}[themePref] || 'Automatic';
+  b.innerHTML = svgIcon(themePref === 'light' ? 'sun' : themePref === 'dark' ? 'moon' : 'auto');
+  b.title = 'Appearance: ' + label;
+  artCache.clear(); CATS.forEach(c => c.col = cssVar('--c-' + c.id));
+  if (phase === 'idle') renderFan();
+}
+$('btnTheme').onclick = () => {
+  themePref = themePref === null ? 'light' : themePref === 'light' ? 'dark' : null;
+  try { themePref ? localStorage.setItem('smf-theme', themePref) : localStorage.removeItem('smf-theme'); } catch (e) {}
+  applyTheme();
+};
+mqDark.addEventListener && mqDark.addEventListener('change', () => { if (!themePref) applyTheme(); });
+
+// ============ file artwork (canvas sprites; the shadow follows each file's own shape) ============
+// Files look like files: documents are sheets of paper, pictures keep their own proportions.
+const A = 112, PAD = 18, FULL = A + PAD * 2;
+const artCache = new Map();
+function hexRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+const mix = (a, b, t) => { const p = hexRgb(a), q = hexRgb(b); return 'rgb(' + p.map((v, i) => Math.round(v + (q[i] - v) * t)).join(',') + ')'; };
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function sprite(draw) {
+  const art = document.createElement('canvas'); art.width = art.height = A;
+  draw(art.getContext('2d'));
+  const sp = document.createElement('canvas'); sp.width = sp.height = FULL;
+  const c = sp.getContext('2d');
+  c.shadowColor = isDark() ? 'rgba(0,0,0,.6)' : 'rgba(0,0,0,.26)'; c.shadowBlur = 13; c.shadowOffsetY = 5;
+  c.drawImage(art, PAD, PAD);
+  return {sp, art};
+}
+function paper(a, w, h, r) {
+  const x = (A - w) / 2, y = (A - h) / 2;
+  rrect(a, x, y, w, h, r); a.fillStyle = isDark() ? '#f0f0f3' : '#ffffff'; a.fill();
+  a.strokeStyle = 'rgba(0,0,0,.14)'; a.lineWidth = 1; rrect(a, x + .5, y + .5, w - 1, h - 1, r - .5); a.stroke();
+  return {x, y, w, h};
+}
+const line = (a, x, y, w, h, col) => { a.fillStyle = col; rrect(a, x, y, w, h, Math.min(h / 2, 2)); a.fill(); };
+function extTag(a, p, ext, col) {
+  if (!ext) return;
+  a.font = '700 11px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif'; a.fillStyle = col; a.textAlign = 'left'; a.textBaseline = 'alphabetic';
+  a.fillText(ext.toUpperCase().slice(0, 4), p.x + 9, p.y + p.h - 9);
+}
+function glyphOn(a, cat, cx, cy, s, col) {
+  a.save(); a.translate(cx - 12 * s, cy - 12 * s); a.scale(s, s);
+  a.strokeStyle = a.fillStyle = col; a.lineWidth = 1.6; a.lineCap = a.lineJoin = 'round';
+  for (const p of ICONS[cat]) { const path = new Path2D(typeof p === 'string' ? p : p.d); typeof p === 'string' ? a.stroke(path) : a.fill(path); }
+  a.restore();
+}
+const INK = '#3a3a3c', GREY = '#cbcbd0';
+const PAGES = {
+  doc(a, v, ext, col) {
+    const p = paper(a, 78, 102, 7);
+    line(a, p.x + 9, p.y + 12, 30 + rnd(v, 1) * 22, 5, INK);
+    for (let i = 0; i < 7; i++) line(a, p.x + 9, p.y + 25 + i * 8, 36 + rnd(v, i + 2) * 24, 3, GREY);
+    extTag(a, p, ext, col);
+  },
+  sheet(a, v, ext, col) {
+    const p = paper(a, 78, 102, 7), x = p.x + 9, y = p.y + 12;
+    a.fillStyle = mix(col, '#ffffff', .68); a.fillRect(x, y, 60, 10);
+    a.fillStyle = mix(col, '#ffffff', .86); for (let i = 0; i < 4; i++) a.fillRect(x + 15 * Math.floor(rnd(v, i) * 4), y + 10 + 10 * Math.floor(rnd(v, i + 5) * 6), 15, 10);
+    a.strokeStyle = '#dcdce1'; a.lineWidth = 1; a.beginPath();
+    for (let i = 0; i <= 4; i++) { a.moveTo(x + i * 15 + .5, y); a.lineTo(x + i * 15 + .5, y + 70); }
+    for (let i = 0; i <= 7; i++) { a.moveTo(x, y + i * 10 + .5); a.lineTo(x + 60, y + i * 10 + .5); }
+    a.stroke(); extTag(a, p, ext, col);
+  },
+  slide(a, v, ext, col) {
+    const p = paper(a, 104, 68, 6);
+    line(a, p.x + 10, p.y + 11, 34 + rnd(v, 1) * 14, 5, INK); line(a, p.x + 10, p.y + 21, 24, 3, GREY);
+    for (let i = 0; i < 4; i++) { const hh = 10 + rnd(v, i + 2) * 24; a.fillStyle = mix(col, '#ffffff', .2 + i * .12); a.fillRect(p.x + 56 + i * 10, p.y + p.h - 11 - hh, 7, hh); }
+    extTag(a, p, ext, col);
+  },
+  code(a, v, ext, col) {
+    const p = paper(a, 78, 102, 7), ind = [0, 7, 14, 14, 7, 7, 0, 0];
+    for (let i = 0; i < 8; i++) {
+      const w1 = 10 + rnd(v, i) * 16, c1 = [col, '#a78bda', GREY][Math.floor(rnd(v, i + 9) * 3)];
+      line(a, p.x + 9 + ind[i], p.y + 13 + i * 8, w1, 3, c1); line(a, p.x + 12 + ind[i] + w1, p.y + 13 + i * 8, 8 + rnd(v, i + 4) * 18, 3, GREY);
+    }
+    extTag(a, p, ext, col);
+  },
+  media(a, v, ext, col, cat) {          // a picture or video whose preview is not there (yet)
+    const w = 100, h = 76, x = (A - w) / 2, y = (A - h) / 2, g = a.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, '#f1f1f4'); g.addColorStop(1, '#dfdfe4');
+    rrect(a, x, y, w, h, 7); a.fillStyle = g; a.fill();
+    a.strokeStyle = 'rgba(0,0,0,.1)'; a.lineWidth = 1; rrect(a, x + .5, y + .5, w - 1, h - 1, 6.5); a.stroke();
+    glyphOn(a, cat, A / 2, A / 2, 1.5, '#a0a0a8');
+  },
+  plain(a, v, ext, col, cat) {
+    const p = paper(a, 78, 102, 7);
+    glyphOn(a, cat, A / 2, p.y + 42, 1.75, col); extTag(a, p, ext, col);
+  },
+};
+PAGES.img = PAGES.shot = PAGES.vid = PAGES.media;
+function pageArt(cat, ext, v) {
+  const key = 'p|' + cat + '|' + (ext || '') + '|' + v;
+  if (artCache.has(key)) return artCache.get(key);
+  const col = CAT[cat].col || '#8e8e93', f = sprite(a => (PAGES[cat] || PAGES.plain)(a, v, ext, col, cat));
+  const out = {sp: f.sp, art: f.art, url: f.art.toDataURL('image/png')};
+  artCache.set(key, out);
+  return out;
+}
+function fileArt(r, i) {                // a duplicate is its own kind of file, drawn twice
+  const dup = r.cat === 'dup', cat = dup ? (r.base || 'other') : r.cat, v = i % 4, base = pageArt(cat, r.ext, v);
+  if (!dup) return base;
+  const key = 'd|' + cat + '|' + r.ext + '|' + v;
+  if (artCache.has(key)) return artCache.get(key);
+  const f = sprite(a => { a.globalAlpha = .45; a.drawImage(base.art, 7, -5); a.globalAlpha = 1; a.drawImage(base.art, -3, 3); });
+  const out = {sp: f.sp, art: f.art, url: f.art.toDataURL('image/png')};
+  artCache.set(key, out);
+  return out;
+}
+function thumbArt(bmp, cat, gray, keepShape) {
+  const ar = clamp(bmp.width / bmp.height, .66, 1.6), w = ar >= 1 ? 104 : 104 * ar, h = ar >= 1 ? 104 / ar : 104, x = (A - w) / 2, y = (A - h) / 2;
+  let sw = bmp.width, sh = bmp.height;
+  if (sw / sh > ar) sw = sh * ar; else sh = sw / ar;
+  const sx = (bmp.width - sw) / 2, sy = (bmp.height - sh) / 2, framed = cat === 'img', b = framed ? 3.5 : 0;
+  const f = sprite(a => {
+    if (framed) { rrect(a, x, y, w, h, 6); a.fillStyle = '#fff'; a.fill(); }      // a photo print: thin white border
+    a.save(); rrect(a, x + b, y + b, w - 2 * b, h - 2 * b, framed ? 3 : 6); a.clip();
+    a.fillStyle = '#fff'; a.fillRect(x, y, w, h);                                  // previews of text files come with a clear background
+    if (gray) a.filter = 'grayscale(1)';
+    a.drawImage(bmp, sx, sy, sw, sh, x + b, y + b, w - 2 * b, h - 2 * b); a.filter = 'none';
+    if (cat === 'vid') {
+      a.fillStyle = 'rgba(0,0,0,.42)'; a.beginPath(); a.arc(A / 2, A / 2, 13, 0, Math.PI * 2); a.fill();
+      a.fillStyle = '#fff'; a.beginPath(); a.moveTo(A / 2 - 4, A / 2 - 6.5); a.lineTo(A / 2 + 7, A / 2); a.lineTo(A / 2 - 4, A / 2 + 6.5); a.closePath(); a.fill();
+    }
+    a.restore();
+    a.strokeStyle = 'rgba(0,0,0,.15)'; a.lineWidth = 1; rrect(a, x + .5, y + .5, w - 1, h - 1, 5.5); a.stroke();
+  });
+  const small = document.createElement('canvas'); small.width = small.height = 96;
+  const s = small.getContext('2d'), m = Math.min(bmp.width, bmp.height);
+  s.fillStyle = '#fff'; s.fillRect(0, 0, 96, 96);
+  if (gray) s.filter = 'grayscale(1)';
+  s.drawImage(bmp, (bmp.width - m) / 2, (bmp.height - m) / 2, m, m, 0, 0, 96, 96);
+  const out = {sp: f.sp, art: f.art, url: small.toDataURL('image/jpeg', .82)};
+  if (keepShape) out.shape = f.art.toDataURL('image/png');
+  return out;
+}
+
+// ============ easing ============
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = t => ((ax * t + bx) * t + cx) * t, Y = t => ((ay * t + by) * t + cy) * t, dX = t => (3 * ax * t + 2 * bx) * t + cx;
+  return x => {
+    let t = x;
+    for (let i = 0; i < 8; i++) { const e = X(t) - x; if (Math.abs(e) < 1e-5) break; const d = dX(t); if (Math.abs(d) < 1e-6) break; t -= e / d; }
+    if (!(t >= 0 && t <= 1) || Math.abs(X(t) - x) > 1e-3) { let lo = 0, hi = 1; t = x; for (let i = 0; i < 24; i++) { X(t) < x ? lo = t : hi = t; t = (lo + hi) / 2; } }
+    return Y(t);
+  };
+}
+const easeFly = bezier(.5, 0, .16, 1);       // a soft lift-off, a quick middle, a long settle into the slot
+function springEasing(zeta, response) {     // Apple's damping + response, as a CSS linear() curve
+  const w = 2 * Math.PI / response, wd = w * Math.sqrt(Math.max(1e-6, 1 - zeta * zeta));
+  const x = t => zeta < 1 ? 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + zeta * w / wd * Math.sin(wd * t)) : 1 - Math.exp(-w * t) * (1 + w * t);
+  let T = 0; for (let t = 0; t < 2; t += .01) if (Math.abs(x(t) - 1) > .002) T = t;
+  T = Math.min(2, T + .04);
+  const pts = []; for (let i = 0; i <= 40; i++) pts.push(+x(T * i / 40).toFixed(4));
+  pts[0] = 0; pts[40] = 1;
+  return {easing: 'linear(' + pts.join(', ') + ')', duration: Math.round(T * 1000)};
+}
+let POP = springEasing(.72, .36);
+try { document.createElement('div').animate([{opacity: 0}, {opacity: 1}], {duration: 1, easing: POP.easing}).cancel(); }
+catch (e) { POP = {easing: 'cubic-bezier(.34,1.45,.64,1)', duration: 420}; }
+
+// ============ where the files come from: the local helper, or a demo with made-up files ============
+function apiFetch(p, body) { return fetch(p, {method: body ? 'POST' : 'GET', headers: {'X-SMF-Token': SV.token, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined}); }
+async function apiPost(p, body) {
+  try { const r = await apiFetch(p, body), j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; }
+  catch (e) { return {moved: 0, restored: 0, skipped: [{name: '', why: e.message}]}; }
+}
+const reasons = res => (res.skipped || []).map(s => s.name ? s.name + ' (' + s.why + ')' : s.why);
+const live = {
+  sources: SV ? SV.places || ['downloads'] : [],
+  async list(place) {
+    const r = await apiFetch('/api/scan?place=' + place), j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || 'HTTP ' + r.status); e.code = j.error === 'no access' ? 'no_access' : ''; e.path = j.path; throw e; }
+    return j;
+  },
+  async thumb(place, name) { const r = await apiFetch('/api/preview?place=' + place + '&name=' + encodeURIComponent(name)); return r.ok ? r.blob() : null; },
+  async apply(place, names) { const res = await apiPost('/api/move', {place, names}); return {moved: res.moved || 0, errors: reasons(res)}; },
+  async undo(place) { const res = await apiPost('/api/undo', {place}); return {restored: res.restored || 0, errors: reasons(res)}; },
+};
+
+const WIN = /win/i.test(navigator.platform || navigator.userAgent || '');
+const DEMO_TO = {img: '~/Pictures', shot: '~/Pictures/Screenshots', vid: WIN ? '~/Videos' : '~/Movies', aud: '~/Music', doc: '~/Documents',
+  sheet: '~/Documents/Spreadsheets', slide: '~/Documents/Slides', code: '~/Documents/Code',
+  arch: '~/Downloads/Archives', inst: '~/Downloads/Installers', dup: '~/Downloads/Duplicates', other: '~/Downloads/Other'};
+function makeDemoFiles(place) {             // 1,000 made-up files for Downloads, a smaller mess for the Desktop
+  const out = [], R = (i, k, a, b) => a + rnd(i, k) * (b - a), two = n => String(n).padStart(2, '0');
+  const add = (kind, name, size, was) => out.push({name, size: Math.round(size), ext: extOf(name), kind, was});
+  const many = (kind, n, name, k, a, b) => { for (let i = 0; i < n; i++) add(kind, name(i), R(i, k, a, b)); };
+  const pick = (list, i) => list[i % list.length] + (i >= list.length ? ' ' + (Math.floor(i / list.length) + 1) : '');
+  const stamp = i => '2026-' + two(7 + i % 6) + '-' + two(1 + (i * 7) % 28) + ' at ' + (8 + i % 12) + '.' + two((i * 13) % 60) + '.' + two((i * 29) % 60);
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  if (place === 'downloads') {
+    many('img', 300, i => 'IMG_' + (4102 + i * 3) + (i % 9 === 0 ? '.png' : i % 7 === 0 ? '.heic' : '.jpg'), 1, 1.4e6, 5.6e6);
+    many('img', 60, i => 'DSC0' + (2210 + i * 11) + '.jpg', 2, 2.5e6, 7.5e6);
+    many('shot', 108, i => 'Screenshot ' + stamp(i) + '.png', 3, 2e5, 1.8e6);
+    many('shot', 12, i => 'Screen Recording ' + stamp(i + 120) + '.mov', 4, 3e7, 1.3e8);
+    many('vid', 44, i => 'VID_' + (310 + i * 4) + '.mov', 5, 4e7, 2.3e8);
+    many('vid', 36, i => pick(['Onboarding walkthrough', 'Reel take', 'Screen demo', 'Interview cut', 'Product teaser', 'Timelapse', 'Call recording', 'Launch film', 'Workshop day',
+      'B-roll desk', 'B-roll street', 'Podcast video', 'Testimonial', 'Tutorial part'], i) + (i % 3 ? '.mp4' : '.mov'), 6, 4e7, 2.3e8);
+    many('doc', 48, i => 'Invoice ' + (2025 + (i >> 1) % 2) + '-' + two(1 + i % 12) + two(3 + (i * 5) % 25) + '.pdf', 7, 6e4, 9e5);
+    many('doc', 24, i => 'Statement ' + MONTHS[i % 12] + ' ' + (2025 + Math.floor(i / 12)) + '.pdf', 8, 1.2e5, 7e5);
+    many('doc', 28, i => 'Receipt ' + (10231 + i * 17) + '.pdf', 9, 4e4, 3e5);
+    many('doc', 40, i => pick(['Offer letter', 'Rental agreement', 'Boarding pass', 'Tax summary', 'Research notes', 'Brand guidelines', 'Course certificate', 'Product brief', 'Meeting notes', 'Cover letter',
+      'Proposal draft', 'Reading list', 'Itinerary', 'Insurance policy', 'Resume', 'Press kit', 'Style guide', 'Contract signed', 'Changelog', 'Interview questions'], i) + ['.pdf', '.docx', '.pdf', '.pages', '.md', '.pdf', '.txt'][i % 7], 10, 2e4, 4.2e6);
+    many('sheet', 40, i => pick(['Budget', 'Growth model', 'Leads export', 'Content calendar', 'Team roster', 'Expenses', 'Pricing sheet', 'Survey results', 'Inventory', 'Ad spend',
+      'Cohorts', 'Payroll', 'Keyword list', 'Roadmap', 'OKRs', 'Attendance', 'Vendor list', 'Forecast', 'Sales', 'Timesheet'], i) + ['.xlsx', '.csv', '.numbers'][i % 3], 11, 2e4, 1.4e6);
+    many('slide', 24, i => pick(['Pitch deck', 'Quarterly review', 'Workshop slides', 'Investor update', 'Brand story', 'Sales deck', 'Kickoff', 'Case study', 'Town hall', 'Product tour', 'Webinar', 'Year in review'], i) + (i % 2 ? '.key' : '.pptx'), 12, 3e6, 5e7);
+    many('arch', 36, i => pick(['assets-export', 'fonts', 'project-backup', 'website-src', 'icons', 'photos-trip', 'brand-kit', 'logs', 'client-handover', 'footage-proxies', 'templates', 'ui-kit',
+      'old-site', 'screens', 'audio-stems', 'docs-bundle', 'dataset', 'renders'], i).replace(' ', '-') + (i % 6 === 5 ? '.rar' : '.zip'), 13, 5e6, 1.5e8);
+    many('inst', 24, i => pick(['Figma', 'Notion', 'Raycast', 'Arc', 'Zoom', 'Slack', 'Obsidian', 'VSCode', 'Docker', 'Blender', 'OBS', 'Spotify'], i).replace(' ', '-') + '-' + (1 + i % 9) + '.' + (i * 7) % 40 + (WIN ? (i % 4 ? '.exe' : '.msi') : (i % 5 === 4 ? '.pkg' : '.dmg')), 14, 6e7, 2.2e8);
+    many('aud', 24, i => 'Voice memo ' + (i + 1) + '.m4a', 15, 6e5, 9e6);
+    many('aud', 20, i => 'Podcast ep ' + (38 + i) + '.mp3', 16, 2e7, 6e7);
+    many('aud', 16, i => pick(['Beat 92 bpm', 'Ambient pad', 'Sound design pack', 'Whoosh set', 'Intro sting', 'Field recording', 'Voiceover final', 'Jingle'], i) + (i % 2 ? '.wav' : '.mp3'), 17, 2e6, 4e7);
+    many('code', 56, i => pick(['config', 'export', 'schema', 'notebook', 'package', 'index', 'styles', 'app', 'server', 'migrate', 'tokens', 'data-clean', 'analysis', 'docker-compose',
+      'build', 'debug', 'contacts', 'calendar', 'api-response', 'seed', 'theme', 'utils', 'report', 'feed', 'settings', 'query', 'deploy', 'errors'], i).replace(' ', '-') +
+      ['.json', '.json', '.sql', '.ipynb', '.json', '.html', '.css', '.js', '.py', '.sql', '.json', '.py', '.ipynb', '.yml', '.sh', '.log', '.json', '.xml', '.json', '.sql', '.css', '.ts', '.html', '.xml', '.yaml', '.sql', '.sh', '.log'][i % 28], 18, 2e3, 3e6);
+    many('other', 20, i => pick(['firmware', 'unknown', 'backup', 'cache', 'download', 'savegame', 'export', 'blob', 'index', 'recovered'], i).replace(' ', '-') + ['.bin', '.dat', '.old', '.bak', '.xyz'][i % 5], 19, 1e5, 1.2e7);
+    for (let k = 0; k < 40; k++) { const o = out[(k * 23 + 5) % 940], x = o.ext; add('dup', o.name.slice(0, -x.length - 1) + (k % 3 ? ' (1).' : ' copy.') + x, o.size, o.kind); }
+  } else {
+    many('shot', 130, i => 'Screenshot ' + stamp(i + 7) + '.png', 20, 2e5, 2.2e6);
+    many('shot', 10, i => 'Screen Recording ' + stamp(i + 200) + '.mov', 21, 3e7, 2.2e8);
+    many('img', 28, i => 'Photo ' + (i + 1) + '.jpg', 22, 1.5e6, 4.5e6);
+    many('doc', 24, i => pick(['Contract signed', 'Notes from call', 'Resume', 'Ticket', 'Invoice draft', 'Brief', 'Agenda', 'Form', 'Lease', 'Quote', 'Checklist', 'Script'], i) + (i % 4 === 3 ? '.docx' : '.pdf'), 23, 9e4, 1.4e6);
+    many('sheet', 4, i => pick(['Expenses', 'Tracker'], i) + '.xlsx', 24, 3e5, 9e5);
+    many('arch', 8, i => pick(['old-project', 'handover', 'exports', 'raw'], i).replace(' ', '-') + '.zip', 25, 9e6, 9e7);
+    many('other', 16, i => pick(['Docs link', 'Design file', 'Dashboard', 'Drive folder', 'Board', 'Sheet', 'Calendar', 'Repo'], i) + (WIN ? '.lnk' : '.webloc'), 26, 300, 900);
+    for (let k = 0; k < 12; k++) { const o = out[k * 9 + 2], x = o.ext; add('dup', o.name.slice(0, -x.length - 1) + ' (1).' + x, o.size, o.kind); }
+  }
+  return out;
+}
+// Made-up pictures for the demo: soft colour fields, dark film frames and plain app windows.
+const MESH = [['#0b1d3a', '#1f5fbf', '#7fd0ff', '#f6c177'], ['#2b0f3a', '#b0397a', '#ff9a6b', '#ffe1a8'], ['#062925', '#0f7a5c', '#9be3b0', '#f4f1c9'], ['#1a1a2e', '#5a4fcf', '#c08bff', '#ffc4dd'],
+  ['#3a1c0b', '#c2571a', '#ffb347', '#ffe8c2'], ['#0d2233', '#2f7f9e', '#a8dce6', '#f2efe6'], ['#20232a', '#6b7280', '#cfd4dc', '#f5f5f7'], ['#2a0d0d', '#b3261e', '#ff8a65', '#ffd9c7'],
+  ['#101820', '#28536b', '#c2948a', '#f6e7d8'], ['#17120f', '#8a6a3f', '#d9c7a3', '#f7f1e5']];
+const FILM = [['#070b12', '#1d6f8a', '#f2a65a'], ['#0d0714', '#7a2f8f', '#f25f5c'], ['#070d0a', '#2f8f5b', '#e8d27a'], ['#100806', '#b5532a', '#f7d08a'], ['#06080f', '#3454d1', '#d1e0ff']];
+function blobs(a, w, h, i, cols, n0) {
+  a.fillStyle = cols[0]; a.fillRect(0, 0, w, h);
+  for (let k = 1; k < cols.length; k++) {
+    const x = rnd(i, k + n0) * w, y = rnd(i, k + n0 + 5) * h, r = Math.max(w, h) * (.5 + rnd(i, k + n0 + 9) * .4), g = a.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, cols[k]); g.addColorStop(1, cols[k] + '00'); a.fillStyle = g; a.fillRect(0, 0, w, h);
+  }
+}
+function demoPhoto(i) {
+  const [w, h] = [[256, 192], [192, 256], [224, 224], [256, 176]][i % 4], c = document.createElement('canvas'); c.width = w; c.height = h;
+  blobs(c.getContext('2d'), w, h, i, MESH[i % MESH.length], 0);
+  return c;
+}
+function demoVideo(i) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 144;
+  const a = c.getContext('2d'); blobs(a, 256, 144, i, FILM[i % FILM.length], 3);
+  const v = a.createRadialGradient(128, 72, 40, 128, 72, 170); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.7)'); a.fillStyle = v; a.fillRect(0, 0, 256, 144);
+  return c;
+}
+function demoShot(i) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 160;
+  const a = c.getContext('2d'), dark = i % 4 === 3, hue = [212, 262, 150, 22, 340][i % 5];
+  a.fillStyle = dark ? '#1c1c1e' : '#e9eaee'; a.fillRect(0, 0, 256, 160);
+  a.fillStyle = dark ? '#2c2c2e' : '#ffffff'; a.fillRect(12, 12, 232, 136);
+  a.fillStyle = dark ? '#242426' : '#f3f4f6'; a.fillRect(12, 12, 232, 18); a.fillRect(12, 30, 56, 118);
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((k, j) => { a.fillStyle = k; a.beginPath(); a.arc(22 + j * 9, 21, 2.8, 0, 7); a.fill(); });
+  a.fillStyle = `hsl(${hue} 62% ${dark ? 52 : 60}%)`; a.fillRect(80, 42, 80 + rnd(i, 1) * 60, 40);
+  a.fillStyle = dark ? '#48484a' : '#d9dce3'; for (let j = 0; j < 5; j++) a.fillRect(80, 94 + j * 10, 60 + rnd(i, j + 2) * 80, 4);
+  a.fillStyle = dark ? '#3a3a3c' : '#e1e3e8'; for (let j = 0; j < 7; j++) a.fillRect(20, 40 + j * 13, 38, 4);
+  return c;
+}
+const demo = (() => {
+  const state = {downloads: makeDemoFiles('downloads'), desktop: makeDemoFiles('desktop')}, runs = {};
+  return {
+    sources: ['downloads', 'desktop'],
+    async list(place) {
+      await sleep(80);
+      const to = Object.assign({}, DEMO_TO);
+      if (place === 'desktop') to.other = null;                 // shortcuts and unknown files stay on a Desktop
+      const files = state[place].filter(f => to[f.kind]);
+      return {place, path: place === 'desktop' ? '~/Desktop' : '~/Downloads', files, staying: state[place].length - files.length,
+        kinds: CATS.map(c => ({id: c.id, name: c.name, to: to[c.id] || null})), previews: ['jpg', 'jpeg', 'png', 'heic', 'mov', 'mp4'],
+        lastMove: runs[place] ? {count: runs[place].length, when: 'now'} : null};
+    },
+    async thumb(place, name) {
+      let i = 0; for (const ch of name) i = (i * 31 + ch.charCodeAt(0)) % 9973;
+      await sleep(4 + rnd(i, 3) * 18);
+      const f = state[place].find(x => x.name === name), kind = f ? f.was || f.kind : 'img';
+      return kind === 'shot' ? demoShot(i) : kind === 'vid' ? demoVideo(i) : demoPhoto(i);
+    },
+    async apply(place, names) {
+      await sleep(900);
+      const set = new Set(names), moved = state[place].filter(f => set.has(f.name));
+      state[place] = state[place].filter(f => !set.has(f.name)); runs[place] = moved;
+      return {moved: moved.length, errors: []};
+    },
+    async undo(place) {
+      await sleep(600);
+      const back = runs[place] || [];
+      state[place] = state[place].concat(back); runs[place] = null;
+      return {restored: back.length, errors: back.length ? [] : ['there is no tidy-up to undo']};
+    },
+  };
+})();
+const backend = SV ? live : demo;
+
+// ============ state ============
+let src = 'downloads';
+try { const s = localStorage.getItem('smf-place'); if (backend.sources.includes(s)) src = s; } catch (e) {}
+if (!backend.sources.includes(src)) src = backend.sources[0];
+let phase = 'idle';          // idle · loading · sorting · preview · applying · done · undone
+let svInfo = null, idle = [], recs = [], skip = new Set(), landed = 0, movedCount = 0, restored = 0, errors = [];
+let pileSize = 40, launchBase = null, sceneId = 0, rings = [], frameNo = 0;
+let VIEW = 'globe';                                   // globe · stacks · classic (the heap)
+try { const v = QS.get('view') || localStorage.getItem('smf-view'); if (['globe', 'stacks', 'classic'].includes(v)) VIEW = v; } catch (e) {}
+root.dataset.view = VIEW;
+const SHORT = {shot: 'Shots', doc: 'Docs', sheet: 'Sheets', dup: 'Dupes'};
+let endSize = 22, globeR = 180, mosaic = null;
+const busyPhase = () => phase === 'loading' || phase === 'sorting' || phase === 'applying';
+const chosen = () => recs.filter(r => !skip.has(r.cat));
+const destOf = c => svInfo && svInfo.dests ? svInfo.dests[c.id] : null;
+function movable() { return svInfo.files.map(f => ({name: f.name, size: f.size, ext: f.ext || extOf(f.name), cat: f.kind, base: f.was})); }
+function setView(v) {
+  if (v === VIEW || busyPhase()) return;
+  VIEW = v; root.dataset.view = v;
+  try { localStorage.setItem('smf-view', v); } catch (e) {}
+  renderViewSeg(); toIdle();
+}
+function renderViewSeg() {
+  const seg = $('viewSeg'); seg.dataset.i = ['globe', 'stacks', 'classic'].indexOf(VIEW);
+  seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === VIEW));
+}
+
+// ============ status, header, stats ============
+function setStatus(text, tone) { $('statusText').textContent = text; $('statusDot').dataset.tone = tone || ''; }
+function stageCap(text) { const c = $('stageCap'); if (text) { c.textContent = text; c.classList.remove('out'); } else c.classList.add('out'); }
+function renderHeader() {
+  const name = src === 'desktop' ? 'Desktop' : src === 'folder' ? (svInfo ? svInfo.dir.split(/[\\/]/).filter(Boolean).pop() : 'Folder') : 'Downloads';
+  $('title').textContent = name; document.title = name + ' · Sort My Files';
+  $('path').textContent = svInfo ? svInfo.dir : ' ';
+  const seg = $('srcSeg'), i = src === 'desktop' ? 1 : 0;
+  seg.hidden = !backend.sources.includes('desktop'); seg.dataset.i = i;
+  $('srcDl').setAttribute('aria-pressed', i === 0); $('srcDk').setAttribute('aria-pressed', i === 1);
+}
+function tween(el, to, fmt) {
+  fmt = fmt || (v => Math.round(v).toLocaleString());
+  const from = el._v || 0; el._v = to;
+  if (reduced || from === to) { el.textContent = fmt(to); return; }
+  const t0 = performance.now(), d = 750;
+  const step = t => { const k = clamp((t - t0) / d, 0, 1), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function setStats(list) {
+  tween($('sTotal'), list.length); tween($('sCats'), CATS.filter(c => c.total).length);
+  tween($('sSize'), list.reduce((s, r) => s + r.size, 0), fmtSize);
+  $('sDone')._v = 0; $('sDone').textContent = '0';
+}
+
+// ============ categories ============
+function tally(list) {
+  for (const c of CATS) { c.items = list.filter(r => r.cat === c.id); c.total = c.items.length; c.bytes = c.items.reduce((s, r) => s + r.size, 0); }
+}
+function subOf(c) {
+  if (phase !== 'idle' && skip.has(c.id)) return 'Stays where it is';
+  return destOf(c) || 'Stays where it is';
+}
+function buildCards() {
+  const grid = $('grid');
+  for (const c of CATS) {
+    const el = document.createElement('div');
+    el.className = 'card'; el.style.setProperty('--c', 'var(--c-' + c.id + ')');
+    el.innerHTML = '<button type="button" class="hit"><span class="top"><span class="ico">' + svgIcon(c.id) + '</span><span class="minis"></span></span><span class="row"><span class="nm"></span><b class="ct">0</b></span><span class="row"><span class="sub"></span><small class="sz"></small></span></button>' +
+      '<button type="button" class="switch" role="switch" aria-checked="true" hidden><i></i></button><span class="prog"><i></i></span>';
+    el.querySelector('.nm').textContent = c.name; el.title = c.name;
+    Object.assign(c, {el, hit: el.querySelector('.hit'), ico: el.querySelector('.ico'), subEl: el.querySelector('.sub'), minis: el.querySelector('.minis'),
+      ctEl: el.querySelector('.ct'), szEl: el.querySelector('.sz'), sw: el.querySelector('.switch'), prog: el.querySelector('.prog i')});
+    c.hit.onclick = () => openSheet(c);
+    c.sw.onclick = () => togglePick(c);
+    grid.appendChild(el);
+  }
+}
+function renderIdleCards() {
+  for (const c of CATS) {
+    c.el.classList.remove('gone', 'off', 'picking'); c.el.classList.toggle('empty', !c.total);
+    c.el.style.order = c.total ? 0 : 1;
+    c.subEl.textContent = svInfo ? subOf(c) : '';
+    c.ctEl.textContent = c.total ? c.total.toLocaleString() : '—'; c.szEl.textContent = c.total ? fmtSize(c.bytes) : '';
+    c.minis.textContent = ''; c.prog.style.width = '0%'; c.sw.hidden = true;
+  }
+  $('catsHint').textContent = idle.length ? 'Click one to see its files' : '';
+  placeCards();
+}
+function renderStorage(list, filled) {
+  const total = list.reduce((s, r) => s + r.size, 0), cats = CATS.filter(c => c.total).sort((a, b) => b.bytes - a.bytes);
+  const track = $('track'), legend = $('legend');
+  track.textContent = ''; legend.textContent = '';
+  for (const c of cats) {
+    const s = document.createElement('div'), f = document.createElement('i');
+    s.className = 'sb'; s.style.setProperty('--c', 'var(--c-' + c.id + ')'); s.style.flexGrow = Math.max(c.bytes, total * .006);
+    s.title = c.name + ' · ' + fmtSize(c.bytes); f.style.width = filled ? '100%' : '0%';
+    s.appendChild(f); track.appendChild(s); c.sb = s; c.sbFill = f;
+    const li = document.createElement('li');
+    li.style.setProperty('--c', 'var(--c-' + c.id + ')');
+    li.innerHTML = '<i></i><span></span><b></b>';
+    li.children[1].textContent = c.name; li.children[2].textContent = fmtSize(c.bytes);
+    legend.appendChild(li); c.lg = li;
+  }
+  $('storeTotal').innerHTML = list.length ? '<b>' + fmtSize(total) + '</b> in ' + plural(list.length, 'file') : 'Nothing to tidy';
+}
+
+// ============ idle: start panel and the fan of files ============
+const fanUrls = [];
+function renderFan() {
+  const fan = $('fan'); fan.classList.remove('in'); fan.textContent = '';
+  const top = CATS.filter(c => c.total).sort((a, b) => b.total - a.total).slice(0, 5);
+  const pool = top.length >= 3 ? top : [CAT.img, CAT.doc, CAT.vid, CAT.aud, CAT.arch];
+  const slots = [0, 1, -1, 2, -2].slice(0, pool.length);
+  pool.forEach((c, k) => {
+    const pos = slots[k], img = document.createElement('img');
+    img.alt = ''; img.src = pageArt(c.id, '', k % 4).url; img.dataset.cat = c.id;
+    img.style.setProperty('--x', pos * 50 + 'px'); img.style.setProperty('--y', Math.abs(pos) * 9 + 'px'); img.style.setProperty('--r', pos * 8 + 'deg');
+    img.style.zIndex = 10 - Math.abs(pos); img.style.transitionDelay = (Math.abs(pos) * 45) + 'ms';
+    fan.appendChild(img);
+  });
+  void fan.offsetWidth; fan.classList.add('in');
+  setTimeout(() => fan.querySelectorAll('img').forEach(i => i.style.transitionDelay = '0ms'), 1000);   // hover answers at once
+  // Real previews for the picture slots, when the folder has pictures.
+  const ok = new Set((svInfo && svInfo.thumbExts) || []), want = ['img', 'shot', 'vid'].map(k => idle.find(r => r.cat === k && ok.has(r.ext))).filter(Boolean), mine = sceneId;
+  want.forEach(async r => {
+    try {
+      const blob = await backend.thumb(src, r.name); if (!blob || sceneId !== mine || phase !== 'idle') return;
+      const bmp = await createImageBitmap(blob), t = thumbArt(bmp, r.cat, false, true); bmp.close && bmp.close();
+      const img = fan.querySelector('img[data-cat="' + r.cat + '"]:not([data-real])'); if (img) { img.src = t.shape; img.dataset.real = 1; }
+    } catch (e) {}
+  });
+}
+function renderStart(err, info) {
+  const n = idle.length, s = svInfo;
+  $('btnGo').hidden = !!err; $('btnRetry').hidden = !err;
+  $('btnUndoLast').hidden = !(s && s.lastRun);
+  if (s && s.lastRun) $('btnUndoLast').textContent = 'Undo the last tidy-up (' + plural(s.lastRun.count, 'file') + ')';
+  $('btnGet').hidden = !!SV;
+  $('extras').hidden = $('btnUndoLast').hidden && $('btnGet').hidden;
+  const note = $('startNote');
+  note.hidden = !(err || info); note.className = 'callout' + (info ? ' info' : '');
+  if (err) {
+    $('startTitle').textContent = err.code === 'no_access' ? 'Sort My Files needs access' : 'The helper is not answering';
+    $('cap').textContent = '';
+    note.textContent = err.code === 'no_access'
+      ? 'Your computer is not letting Sort My Files read ' + (err.path || 'this folder') + '. On a Mac, open System Settings › Privacy & Security › Files and Folders and allow it. Then try again.'
+      : 'The helper did not answer (' + err.message + '). Start Sort My Files again, then try again.';
+    return;
+  }
+  if (info) note.textContent = info;
+  $('btnGo').textContent = n ? 'Sort ' + plural(n, 'file') : 'Nothing to sort';
+  $('btnGo').disabled = !n;
+  $('startTitle').textContent = !n ? 'Already tidy' : SV ? 'Ready when you are' : 'This is the demo';
+  let cap;
+  if (!SV) cap = 'These are made-up files, so you can watch how it works. Get the app to sort your real folders.';
+  else if (s.src === 'desktop') cap = 'Photos, videos, music and documents go to their own folders. Archives, installers and duplicates go to Downloads. Shortcuts and unknown files stay on the Desktop' + (s.stay ? ' (' + s.stay + ' now)' : '') + '.';
+  else cap = 'Photos, videos, music and documents go to their own folders. Archives, installers and duplicates get folders of their own.';
+  $('cap').textContent = cap + (n ? ' Nothing moves until you say so.' : '');
+}
+
+// ============ panels ============
+function showPanel(id) { const p = $(id); clearTimeout(p._t); p.hidden = false; void p.offsetWidth; p.classList.remove('out'); }
+function hidePanel(id) { const p = $(id); p.classList.add('out'); clearTimeout(p._t); p._t = setTimeout(() => { if (p.classList.contains('out')) p.hidden = true; }, 480); }
+
+async function toIdle(info) {
+  phase = 'idle'; sceneId++; recs = []; rings = []; skip = new Set(); launchBase = null;
+  closeSheet(); hidePanel('result'); stageCap(''); clearSettle();
+  renderHeader();
+  await refresh(info);
+}
+async function refresh(info) {
+  const asked = src, mine = sceneId;
+  let data = null, err = null;
+  try { data = await backend.list(src); } catch (e) { err = e; }
+  if (asked !== src || mine !== sceneId || phase !== 'idle') return;
+  svInfo = data && {src: data.place, dir: data.path, files: data.files, thumbExts: data.previews, lastRun: data.lastMove, stay: data.staying,
+    dests: Object.fromEntries(data.kinds.map(k => [k.id, k.to]))};
+  if (err) {
+    idle = []; tally(idle); renderIdleCards(); renderStorage(idle, true); setStats(idle);
+    renderHeader(); renderStart(err); showPanel('start'); setStatus('Not connected', 'warn');
+    return;
+  }
+  idle = movable();
+  tally(idle); renderIdleCards(); renderStorage(idle, true); setStats(idle);
+  renderHeader(); renderStart(null, info); renderFan(); showPanel('start');
+  setStatus(idle.length ? 'Ready · nothing moves until you confirm' : 'Already tidy', idle.length ? '' : 'ok');
+}
+function setSrc(s) {
+  if (s === src || busyPhase()) return;
+  src = s; try { localStorage.setItem('smf-place', s); } catch (e) {}
+  renderHeader(); toIdle();
+}
+$('srcDl').onclick = () => setSrc('downloads');
+$('srcDk').onclick = () => setSrc('desktop');
+
+// ============ the scene: a pile of files that fly home ============
+function begin() {
+  if (!idle.length || phase !== 'idle') return;
+  recs = idle.map(r => Object.assign({}, r));
+  skip = new Set(); landed = 0; errors = [];
+  tally(recs);
+  for (const c of CATS) c.el.style.order = 0;
+  recs.forEach((r, i) => { const g = fileArt(r, i); r.art = g; r.url = g.url; });
+  hidePanel('start');
+  startScene(true);
+}
+function startScene(first) {
+  const id = ++sceneId;
+  phase = 'loading'; landed = 0; rings = [];
+  for (const c of CATS) {
+    c.count = 0; c.landBytes = 0; c.lastPulse = 0; c.lastPop = 0; c.stack = [];
+    c.el.classList.toggle('gone', !c.total); c.el.classList.remove('empty', 'off', 'picking');
+    c.subEl.textContent = subOf(c); c.ctEl.textContent = '0'; c.szEl.textContent = '';
+    c.minis.textContent = ''; c.prog.style.width = '0%'; c.sw.hidden = true; c.sw.setAttribute('aria-checked', 'true');
+  }
+  $('catsHint').textContent = '';
+  placeCards();
+  renderStorage(recs, false); setStats(recs);
+  setStatus(first ? 'Reading previews…' : 'Sorting…', 'busy');
+  stageCap(plural(recs.length, 'file'));
+  layoutPile();
+  const t0 = performance.now();
+  const ready = first ? loadThumbs(recs, id) : Promise.resolve();
+  Promise.race([ready, sleep(3500)]).then(() => sleep(Math.max(0, (first ? 1300 : 700) - (performance.now() - t0)))).then(() => {
+    if (id !== sceneId || phase !== 'loading') return;
+    phase = 'sorting'; setStatus('Sorting…', 'busy');
+    if (reduced) { recs.forEach(r => { if (r.state !== 2) land(r); }); return; }
+    launchBase = performance.now() / 1000 + .1;
+  });
+}
+function placeCards() {                // names fit the view; in the globe view the cards stand left and right of the sphere
+  for (const c of CATS) { c.el.querySelector('.nm').textContent = VIEW === 'stacks' ? SHORT[c.id] || c.name : c.name; if (VIEW !== 'globe') c.el.style.gridColumn = c.el.style.gridRow = ''; }
+  if (VIEW !== 'globe') { $('stage').style.gridRow = ''; return; }
+  const vis = CATS.filter(c => !c.el.classList.contains('gone')).sort((a, b) => (b.total > 0) - (a.total > 0));
+  vis.forEach((c, k) => { c.el.style.gridColumn = k % 2 ? 3 : 1; c.el.style.gridRow = (k >> 1) + 1; });
+  $('stage').style.gridRow = '1 / span ' + Math.max(1, Math.ceil(vis.length / 2));
+}
+function layoutPile() {
+  const n = recs.length, s = $('stage').getBoundingClientRect(), now = performance.now() / 1000;
+  const slot = recs.map((_, i) => i).sort((p, q) => rnd(p, 11) - rnd(q, 11));
+  const T = clamp(1.4 + n * .0186, 2.4, 20);
+  endSize = 22;
+  if (VIEW === 'globe') {
+    globeR = Math.min(s.width, s.height) * .37;
+    pileSize = clamp(globeR * 3.4 / Math.sqrt(n), 13, 50);
+    recs.forEach((r, k) => {              // evenly spread over the sphere (Fibonacci lattice), every kind mixed
+      const j = slot[k], y = 1 - 2 * (j + .5) / n, rad = Math.sqrt(1 - y * y), phi = j * 2.39996;
+      r.gx = Math.cos(phi) * rad; r.gy = y; r.gz = Math.sin(phi) * rad;
+      r.rot0 = 0; r.side = rnd(j, 6) - .5; r.born = now + rnd(j, 4) * .9; r.state = 0; r.mini = null; r.slot = null;
+      r.delay = T * Math.pow(j / n, .9); r.dur = .8 + rnd(k, 7) * .16;      // every kind leaves at once, not one kind after another
+    });
+  } else {
+    const top = VIEW === 'stacks';      // stacks: a flat cloud along the top; classic: a heap in the middle
+    const R = top ? s.height * .15 : Math.min(s.width * .4, s.height * .36), wide = top ? Math.min(s.width * .42, 520) / R : 1.2, cy0 = top ? R + 30 - s.height / 2 : -8;
+    pileSize = top ? clamp(1.9 * R * Math.sqrt(wide) / Math.sqrt(n), 20, 52) : clamp(1.9 * R / Math.sqrt(n), 27, 62);
+    recs.forEach((r, k) => {
+      const i = slot[k], a = i * 2.39996 + rnd(i, 9) * .5, d = Math.sqrt((i + .5) / n) * (.9 + rnd(i, 3) * .14);
+      r.px = Math.cos(a) * d * R * wide; r.py = Math.sin(a) * d * R * .92 + cy0; r.pa = Math.atan2(Math.sin(a) * .92, Math.cos(a) * wide);
+      r.rot0 = (rnd(i, 1) - .5) * .3; r.side = rnd(i, 6) - .5;
+      r.born = now + d * .45 + rnd(i, 4) * .18; r.state = 0; r.mini = null; r.slot = null;
+    });
+    const sweep = r => top ? r.px : (r.pa + Math.PI * 2.5) % (Math.PI * 2);   // stacks: left to right; classic: clockwise from twelve o'clock
+    const order = recs.slice().sort((a, b) => sweep(a) - sweep(b));
+    order.forEach((r, k) => { r.delay = T * Math.pow(k / n, .85); r.dur = .78 + rnd(k, 7) * .16; });
+  }
+  if (VIEW === 'stacks') layoutMosaic(s);
+  launchBase = null;
+}
+// stacks view: landed files stay on a canvas of their own inside the stage, as columns that grow from the floor
+function clearSettle() { const c = $('settle'); c.width = c.width; mosaic = null; }
+function layoutMosaic(s) {
+  const cv = $('settle'), cats = CATS.filter(c => c.total), max = Math.max(1, ...cats.map(c => c.total));
+  cv.width = Math.round(s.width * dpr); cv.height = Math.round(s.height * dpr);
+  const colW = cats.length ? cats[0].el.getBoundingClientRect().width : 90, size = clamp(colW * .82, 40, 96);
+  // every file lifts its stack by the same small step, so the heights compare like a bar chart
+  mosaic = {size, colW, bottom: s.height - 14, dy: clamp((s.height * .66 - size) / max, 1.1, 10)};
+  for (const c of cats) { const b = c.el.getBoundingClientRect(); c.mx = b.left - s.left + b.width / 2; if (!c.stack) c.stack = []; }
+  endSize = size;
+}
+function slotOf(c, k) { return {x: c.mx + (rnd(k, 31) - .5) * 7, y: mosaic.bottom - mosaic.size * .47 - k * mosaic.dy, rot: (rnd(k, 32) - .5) * .11}; }
+function settleDraw(r, k) {
+  if (!mosaic) return;
+  const g = $('settle').getContext('2d'), q = slotOf(CAT[r.cat], k), m = mosaic.size;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = 'high'; g.translate(q.x, q.y); g.rotate(q.rot);
+  g.shadowColor = 'rgba(0,0,0,.16)'; g.shadowBlur = 4; g.shadowOffsetY = 1.5;
+  if (r.art.art) g.drawImage(r.art.art, -m / 2, -m / 2, m, m); else { const f = m * FULL / A; g.shadowColor = 'transparent'; g.drawImage(r.art.sp, -f / 2, -f / 2, f, f); }
+  g.shadowColor = 'transparent'; g.setTransform(1, 0, 0, 1, 0, 0);
+}
+function redrawStack(c) {
+  if (!mosaic || !c.stack) return;
+  const g = $('settle').getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(c.mx - mosaic.colW / 2 - 3, 0, mosaic.colW + 6, mosaic.bottom + 14);
+  c.stack.forEach(settleDraw);
+}
+function drawGlobeGlass(cx, cy) {         // a faint glass ball and its shadow on the floor
+  const R = globeR * 1.07, dark = isDark();
+  const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .85);
+  sh.addColorStop(0, dark ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.14)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save(); ctx.translate(cx, cy + R * 1.13); ctx.scale(1, .11); ctx.fillStyle = sh; ctx.fillRect(-R, -R, R * 2, R * 2); ctx.restore();
+  const g = ctx.createRadialGradient(cx - R * .38, cy - R * .45, R * .05, cx, cy, R);
+  g.addColorStop(0, dark ? 'rgba(255,255,255,.13)' : 'rgba(255,255,255,.95)'); g.addColorStop(.55, dark ? 'rgba(110,150,255,.05)' : 'rgba(0,113,227,.045)'); g.addColorStop(1, dark ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.05)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.07)'; ctx.lineWidth = 1; ctx.stroke();
+}
+async function loadThumbs(list, id) {
+  const ok = new Set((svInfo && svInfo.thumbExts) || []), todo = list.filter(r => ok.has(r.ext)).slice(0, 800);
+  let i = 0;
+  const worker = async () => {
+    while (i < todo.length && id === sceneId) {
+      const r = todo[i++];
+      try {
+        const blob = await backend.thumb(src, r.name);
+        if (!blob || id !== sceneId) continue;
+        let bmp;
+        try { bmp = await createImageBitmap(blob, {resizeWidth: 224, resizeQuality: 'medium'}); } catch (e) { bmp = await createImageBitmap(blob); }
+        const t = thumbArt(bmp, r.cat === 'dup' ? r.base : r.cat, r.cat === 'dup'); bmp.close && bmp.close();
+        r.art = t; r.url = t.url;
+        if (r.mini) r.mini.style.backgroundImage = 'url("' + r.url + '")';
+        if (r.state === 2 && VIEW === 'stacks') redrawStack(CAT[r.cat]);
+      } catch (e) {}
+    }
+  };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+}
+function targetOf(c) {
+  if (c.tf !== frameNo) {
+    c.tf = frameNo;
+    const m = c.minis.getBoundingClientRect();
+    if (m.width) { c.tx = m.left + 11 + Math.min(c.count, 3) * 14; c.ty = m.top + 11; }
+    else { const b = c.ico.getBoundingClientRect(); c.tx = b.left + b.width / 2; c.ty = b.top + b.height / 2; }
+  }
+  return c;
+}
+function land(r) {
+  const c = CAT[r.cat];
+  r.state = 2; c.count++; c.landBytes += r.size;
+  if (VIEW === 'stacks') { c.stack.push(r); settleDraw(r, c.stack.length - 1); }
+  c.ctEl.textContent = c.count.toLocaleString(); c.szEl.textContent = fmtSize(c.landBytes);
+  c.prog.style.width = (c.count / c.total * 100) + '%';
+  if (c.sbFill) c.sbFill.style.width = (c.landBytes / Math.max(1, c.bytes) * 100) + '%';
+  if (c.minis.children.length < 4) {
+    const m = document.createElement('span');
+    m.className = 'mini'; m.style.left = c.minis.children.length * 14 + 'px'; m.style.backgroundImage = 'url("' + r.url + '")';
+    c.minis.appendChild(m); r.mini = m;
+    if (!reduced) m.animate([{transform: 'scale(.5)'}, {transform: 'scale(1)'}], {duration: POP.duration, easing: POP.easing});
+  } else {
+    const m = c.minis.lastElementChild; m.style.backgroundImage = 'url("' + r.url + '")'; r.mini = m;
+  }
+  const t = performance.now();
+  if (!reduced && t - c.lastPulse > 120) {
+    c.lastPulse = t;
+    c.ico.animate([{transform: 'scale(1)'}, {transform: 'scale(1.1)', offset: .32}, {transform: 'scale(1)'}], {duration: 420, easing: 'cubic-bezier(.3,.7,.2,1)'});
+  }
+  if (!reduced && t - c.lastPop > 210) {      // the card itself pops, like a key being pressed back up
+    c.lastPop = t;
+    c.el.animate([{transform: 'scale(1)'}, {transform: 'scale(1.05)', offset: .28}, {transform: 'scale(1)'}], {duration: 460, easing: 'cubic-bezier(.3,.7,.2,1)'});
+  }
+  $('sDone').textContent = (++landed).toLocaleString(); $('sDone')._v = landed;
+  stageCap(landed < recs.length ? landed.toLocaleString() + ' of ' + plural(recs.length, 'file') : '');
+  if (landed === recs.length) { const id = sceneId; setTimeout(() => { if (id === sceneId) finale(); }, 280); }
+}
+function finale() {
+  if (phase !== 'sorting') return;
+  phase = 'preview'; stageCap('');
+  showResult(true);
+  if (!SV && QS.get('loop')) { const id = sceneId; setTimeout(() => { if (id === sceneId && phase === 'preview') toIdle().then(() => setTimeout(() => { if (phase === 'idle') begin(); }, 900)); }, 6000); }
+}
+
+// ============ canvas renderer ============
+const fx = $('fx'), ctx = fx.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; fx.width = W * dpr; fx.height = H * dpr; ctx.imageSmoothingQuality = 'high'; }
+addEventListener('resize', () => { resize(); if (mosaic && recs.length) { layoutMosaic($('stage').getBoundingClientRect()); CATS.forEach(c => { if (c.total) redrawStack(c); }); } });
+function drawTile(sp, x, y, rot, size, alpha) {
+  const f = size * FULL / A;
+  ctx.globalAlpha = alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot);
+  ctx.drawImage(sp, -f / 2, -f / 2, f, f);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1;
+}
+function frame(ts) {
+  const now = ts / 1000; frameNo++;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (phase === 'loading' || phase === 'sorting') {
+    const s = $('stage').getBoundingClientRect(), cx = s.left + s.width / 2, cy = s.top + s.height / 2, flying = [], globe = VIEW === 'globe';
+    let list = recs;
+    if (globe) {                          // turn the sphere, project every file, draw the far side first
+      drawGlobeGlass(cx, cy);
+      const th = now * .42, ct = Math.cos(th), st = Math.sin(th), cl = Math.cos(.32), sl = Math.sin(.32), F = 3.4;
+      for (const r of recs) {
+        if (r.state !== 0) continue;
+        const x1 = r.gx * ct + r.gz * st, z1 = r.gz * ct - r.gx * st, y1 = r.gy * cl - z1 * sl, z2 = r.gy * sl + z1 * cl, k = F / (F - z2);
+        r.qx = cx + x1 * globeR * k; r.qy = cy + y1 * globeR * k; r.qz = z2; r.qk = k;
+      }
+      list = recs.filter(r => r.state !== 2).sort((a, b) => (a.state ? 9 : a.qz) - (b.state ? 9 : b.qz));
+    }
+    for (const r of list) {
+      if (r.state === 2) continue;
+      if (r.state === 0) {
+        const k = clamp((now - r.born) / .6, 0, 1);
+        if (k <= 0) continue;
+        const e = 1 - Math.pow(1 - k, 3);
+        let x, y, size, alpha, ready = true;
+        if (globe) { x = r.qx; y = r.qy; size = pileSize * r.qk * (.5 + .5 * e); alpha = e * (r.qz >= 0 ? .62 + .38 * r.qz : .62 + .48 * r.qz); ready = r.qz > -.1; }
+        else { x = cx + r.px; y = cy + r.py + (1 - e) * 12; size = pileSize * (.84 + .16 * e); alpha = e; }
+        if (launchBase !== null && now >= launchBase + r.delay && (ready || now >= launchBase + r.delay + 2.2)) {
+          r.state = 1; r.t0 = now; r.sx = x; r.sy = y; r.s0 = size;
+        } else { drawTile(r.art.sp, x, y, r.rot0, size, alpha); continue; }
+      }
+      flying.push(r);
+    }
+    for (const r of flying) {
+      const c = CAT[r.cat], p = (now - r.t0) / r.dur;
+      if (p >= 1) { land(r); continue; }
+      let tx, ty, trot = 0;
+      if (VIEW === 'stacks') { const q = slotOf(c, c.stack.length); tx = s.left + q.x; ty = s.top + q.y; trot = q.rot; } else { targetOf(c); tx = c.tx; ty = c.ty; }
+      const e = easeFly(clamp(p, 0, 1)), u = 1 - e;
+      const dx = tx - r.sx, dy = ty - r.sy, L = Math.hypot(dx, dy) || 1, lift = Math.min(150, L * .3);
+      const mx = (r.sx + tx) / 2 - dy / L * r.side * L * .22, my = (r.sy + ty) / 2 + dx / L * r.side * L * .22 - lift;
+      const x = u * u * r.sx + 2 * u * e * mx + e * e * tx, y = u * u * r.sy + 2 * u * e * my + e * e * ty;
+      const size = (r.s0 + (endSize - r.s0) * e) * (1 + .16 * Math.sin(Math.PI * clamp(p * 1.1, 0, 1)));
+      drawTile(r.art.sp, x, y, r.rot0 * u + trot * e, size, 1);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+// ============ result: preview, confirm, move, undo ============
+function showResult(redraw) {
+  const list = chosen(), n = list.length, f = CATS.filter(c => c.total && !skip.has(c.id)).length, stay = recs.length - n;
+  const preview = phase === 'preview', done = phase === 'done', undone = phase === 'undone';
+  if (redraw) { const ck = $('check'); ck.classList.remove('draw'); void ck.getBoundingClientRect(); ck.classList.add('draw'); }
+  $('check').style.display = preview ? 'none' : '';
+  $('donut').hidden = !preview;
+  $('rTitle').textContent = done ? 'All sorted' : undone ? 'Put back' : 'Here is the plan';
+  $('rText').textContent = done ? plural(movedCount, 'file') + (movedCount === 1 ? ' is' : ' are') + ' now in ' + plural(f, 'folder') + '.'
+    : undone ? plural(restored, 'file') + (restored === 1 ? ' is' : ' are') + ' back in ' + (svInfo ? svInfo.dir : 'the folder') + '.'
+    : plural(n, 'file') + ' in ' + plural(f, 'category', 'categories') + (stay ? ', ' + stay + ' left where ' + (stay === 1 ? 'it is' : 'they are') : '') + '. Nothing has moved yet.';
+  $('btnApply').hidden = !preview; $('btnApply').disabled = !n; $('btnApply').textContent = 'Move ' + plural(n, 'file');
+  $('btnUndo').hidden = !done || !movedCount;
+  $('btnReplay').hidden = !preview; $('btnBack').hidden = false; $('btnBack').textContent = preview ? 'Back' : 'Done';
+  $('rActions').hidden = !(preview || (done && movedCount));
+  $('busy').hidden = true;
+  const note = $('note');
+  note.className = 'note' + (errors.length ? ' warn' : '');
+  note.textContent = errors.length ? (undone ? 'Could not put back ' : 'Could not move ') + plural(errors.length, 'file') + ': ' + errors.slice(0, 3).join('; ')
+    : preview ? 'Switch a category off to leave its files where they are.' : done ? 'You can undo this later too. Sort My Files keeps a record.' : '';
+  for (const c of CATS) {
+    const pick = preview && c.total > 0;
+    c.sw.hidden = !pick; c.el.classList.toggle('picking', pick);
+    c.el.classList.toggle('off', skip.has(c.id)); c.sw.setAttribute('aria-checked', !skip.has(c.id));
+    c.sw.setAttribute('aria-label', 'Include ' + c.name);
+    c.subEl.textContent = subOf(c);
+    if (c.sb) c.sb.classList.toggle('off', skip.has(c.id));
+    if (c.lg) c.lg.classList.toggle('off', skip.has(c.id));
+  }
+  $('catsHint').textContent = preview ? 'Click one to see its files' : '';
+  setStatus(done ? 'Moved' : undone ? 'Put back' : 'Preview · nothing has moved yet', done || undone ? 'ok' : '');
+  showPanel('result');
+  if (preview) renderDonut(!!redraw);
+}
+// A ring of the categories by file count; a category switched off turns grey in place.
+const DC = 2 * Math.PI * 50;
+function renderDonut(fresh) {
+  const g = $('donutSegs'), cats = CATS.filter(c => c.total).sort((a, b) => b.total - a.total), n = recs.length, gap = cats.length > 1 ? 2.6 : 0;
+  if (fresh) {
+    g.textContent = '';
+    for (const c of cats) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      el.setAttribute('cx', 60); el.setAttribute('cy', 60); el.setAttribute('r', 50); el.style.strokeDasharray = '0 ' + DC;
+      g.appendChild(el); c.dn = el;
+    }
+    $('donutN')._v = 0;
+  }
+  let at = 0;
+  cats.forEach((c, i) => {
+    const el = c.dn, len = Math.max(.6, c.total / n * DC - gap);
+    el.style.strokeDashoffset = -at; at += c.total / n * DC;
+    el.style.stroke = skip.has(c.id) ? 'var(--fill-2)' : 'var(--c-' + c.id + ')';
+    el.style.transitionDelay = fresh ? i * 55 + 'ms' : '0ms';
+    if (fresh && !reduced) requestAnimationFrame(() => requestAnimationFrame(() => { el.style.strokeDasharray = len + ' ' + DC; }));
+    else el.style.strokeDasharray = len + ' ' + DC;
+  });
+  const k = chosen().length;
+  tween($('donutN'), k); $('donutL').textContent = k === 1 ? 'file to move' : 'files to move';
+}
+function togglePick(c) {
+  if (phase !== 'preview') return;
+  skip.has(c.id) ? skip.delete(c.id) : skip.add(c.id);
+  showResult(false);
+}
+function confirmText(n) {
+  if (!SV) return 'This is the demo, so nothing on your computer moves.';
+  return 'Each file goes to the folder shown on its card. Nothing is deleted or overwritten, and you can undo this afterwards.';
+}
+$('btnApply').onclick = () => {
+  const n = chosen().length; if (!n) return;
+  $('alTitle').textContent = 'Move ' + plural(n, 'file') + '?';
+  $('alText').textContent = confirmText(n);
+  openModal($('alert')); $('alOk').focus();
+};
+$('alCancel').onclick = () => closeModal($('alert'));
+$('alOk').onclick = () => { closeModal($('alert')); applyMove(); };
+function busyUi(title) {
+  phase = 'applying';
+  $('rActions').hidden = true; $('btnReplay').hidden = $('btnBack').hidden = true; $('busy').hidden = false;
+  $('check').style.display = 'none'; $('rTitle').textContent = title; $('rText').textContent = ''; $('note').textContent = '';
+  for (const c of CATS) { c.sw.hidden = true; c.el.classList.remove('picking'); }
+  setStatus(title, 'busy');
+}
+async function applyMove() {
+  busyUi('Moving files…');
+  const res = await backend.apply(src, chosen().map(r => r.name));
+  movedCount = res.moved || 0; errors = res.errors || [];
+  phase = 'done'; showResult(true);
+}
+$('btnUndo').onclick = async () => {
+  busyUi('Putting files back…');
+  const res = await backend.undo(src);
+  restored = res.restored || 0; errors = res.errors || [];
+  phase = 'undone'; showResult(true);
+};
+$('btnBack').onclick = () => toIdle();
+$('btnReplay').onclick = () => {
+  if (phase !== 'preview') return;
+  hidePanel('result'); skip = new Set();
+  startScene(false);
+};
+$('btnGo').onclick = begin;
+$('btnRetry').onclick = () => toIdle();
+$('btnUndoLast').onclick = async () => {
+  $('btnUndoLast').disabled = true;
+  const res = await backend.undo(src);
+  $('btnUndoLast').disabled = false;
+  toIdle(res.errors && res.errors.length ? 'Could not put back: ' + res.errors.slice(0, 3).join(', ') : 'Put back ' + plural(res.restored, 'file') + '.');
+};
+$('viewSeg').querySelectorAll('button').forEach(b => { b.onclick = () => setView(b.dataset.view); });
+
+// ============ sheet (the files in one category) ============
+let lastFocus = null;
+function openModal(el) {
+  lastFocus = document.activeElement;
+  const scrim = $('scrim'); scrim.hidden = false; el.hidden = false;
+  void el.offsetWidth; scrim.classList.add('show'); el.classList.add('show');
+}
+function closeModal(el) {
+  if (el.hidden) return;
+  el.classList.remove('show');
+  const other = el.id === 'sheet' ? $('alert') : $('sheet');
+  if (other.hidden) $('scrim').classList.remove('show');
+  setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; if (other.hidden && !$('scrim').classList.contains('show')) $('scrim').hidden = true; }, 420);
+  if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll: true});
+}
+function openSheet(c) {
+  const list = (phase === 'idle' ? idle : recs).filter(r => r.cat === c.id);
+  if (!list.length) return;
+  const sh = $('sheet');
+  sh.style.setProperty('--c', 'var(--c-' + c.id + ')');
+  $('shIco').innerHTML = svgIcon(c.id);
+  $('shTitle').textContent = c.name;
+  $('shSub').textContent = plural(list.length, 'file') + ' · ' + fmtSize(list.reduce((s, r) => s + r.size, 0));
+  const stays = phase !== 'idle' && skip.has(c.id), d = destOf(c);
+  $('shDest').innerHTML = svgIcon('arrow', 2); $('shDest').append(stays || !d ? 'Stays where it is' : (phase === 'done' ? 'Now in ' : 'Goes to ') + d);
+  const ul = $('shRows'); ul.textContent = '';
+  for (const r of list.slice(0, 400)) {
+    const li = document.createElement('li'), th = document.createElement('span'), fn = document.createElement('span'), fs = document.createElement('span');
+    th.className = 'th'; th.style.backgroundImage = 'url("' + (r.url || fileArt(r, 0).url) + '")';
+    fn.className = 'fn'; fn.textContent = r.name; fn.title = r.name;
+    fs.className = 'fs'; fs.textContent = fmtSize(r.size);
+    li.append(th, fn, fs); ul.appendChild(li);
+  }
+  if (list.length > 400) { const li = document.createElement('li'); li.className = 'more'; li.textContent = '… and ' + (list.length - 400).toLocaleString() + ' more'; ul.appendChild(li); }
+  // The sheet grows out of the card that was clicked, and shrinks back into it.
+  sh.hidden = false;
+  const b = c.el.getBoundingClientRect(), w = sh.offsetWidth, h = sh.offsetHeight;
+  sh.style.transformOrigin = (b.left + b.width / 2 - (innerWidth - w) / 2) + 'px ' + (b.top + b.height / 2 - (innerHeight - h) / 2) + 'px';
+  ul.scrollTop = 0;
+  openModal(sh); $('shClose').focus({preventScroll: true});
+}
+function closeSheet() { closeModal($('sheet')); }
+$('shClose').onclick = closeSheet;
+$('scrim').onclick = () => { if (!$('alert').hidden) closeModal($('alert')); else closeSheet(); };
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('alert').hidden) closeModal($('alert')); else if (!$('sheet').hidden) closeSheet(); }
+});
+
+// ============ chrome ============
+addEventListener('scroll', () => $('bar').classList.toggle('scrolled', scrollY > 4), {passive: true});
+const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6.5" width="12" height="2.7" rx="1.35" fill="#4aa3ff"/><rect x="6" y="10.65" width="8.4" height="2.7" rx="1.35" fill="#fff" fill-opacity=".92"/><rect x="6" y="14.8" width="5" height="2.7" rx="1.35" fill="#fff" fill-opacity=".55"/></svg>';
+$('logo').innerHTML = LOGO; $('alLogo').innerHTML = LOGO; $('shClose').innerHTML = svgIcon('close', 2);
+$('foot').innerHTML = '<span>' + svgIcon('lock', 1.8) + 'Runs only on this computer</span><span>' + svgIcon('shield', 1.8) + 'Never deletes or overwrites</span><span>' + svgIcon('undo', 1.8) + 'Undo the last tidy-up</span>';
+if (SV) setInterval(() => apiFetch('/api/alive').catch(() => {}), 20000);   // tells the helper the page is still open
+
+buildCards();
+renderViewSeg();
+applyTheme();
+resize();
+requestAnimationFrame(frame);
+toIdle().then(() => { if (!SV) setTimeout(() => { if (phase === 'idle') begin(); }, 1400); });   // the demo plays by itself once
+})();
+</script>
+</body>
+</html>
