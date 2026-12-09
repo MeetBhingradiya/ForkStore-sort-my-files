@@ -340,6 +340,45 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 @media (prefers-reduced-transparency:reduce){.bar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}.scrim{-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Rules & AI custom controls */
+.rl-tabs{display:flex;gap:4px;padding:4px;margin:12px 20px 0;background:var(--fill);border-radius:11px}
+.rl-tab{flex:1;border:0;background:transparent;color:var(--text-2);font:500 12.5px/1 var(--font);padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .18s var(--ease),color .18s}
+.rl-tab[aria-selected=true]{background:var(--seg-thumb);color:var(--text);box-shadow:var(--shadow-s)}
+.rl-body{padding:14px 20px 18px;max-height:66vh;overflow:auto;display:grid;gap:14px}
+.rl-pane[hidden]{display:none}
+.rl-pane{display:grid;gap:12px}
+.rl-card{background:var(--surface-2);border:1px solid var(--hair-2);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.rl-lbl{font:600 12px/1.2 var(--font);color:var(--text-2);display:grid;gap:6px}
+.rl-input{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:9px;border:1px solid var(--hair);background:var(--surface);color:var(--text);font:400 13px/1.3 var(--font);outline:none}
+.rl-input:focus{border-color:var(--accent)}
+.sw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px;cursor:pointer;user-select:none}
+.sw-row span{font:500 13px/1.3 var(--font);color:var(--text)}
+.sw-row small{display:block;font:400 11.5px/1.3 var(--font);color:var(--text-2);margin-top:2px}
+.sw{position:relative;width:40px;height:24px;flex:0 0 40px;border-radius:999px;background:var(--fill-2);border:1px solid var(--hair);transition:background .2s var(--ease);cursor:pointer}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s var(--ease)}
+.sw[aria-checked=true]{background:var(--accent);border-color:var(--accent)}
+.sw[aria-checked=true]::after{transform:translateX(16px)}
+.csel{position:relative}
+.csel-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:9px;border:1px solid var(--hair);background:var(--surface);color:var(--text);font:500 13px/1.3 var(--font);cursor:pointer;text-align:left}
+.csel-btn::after{content:"▾";font-size:11px;color:var(--text-2)}
+.csel-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;background:var(--surface);border:1px solid var(--hair);border-radius:10px;box-shadow:var(--shadow-l);padding:4px;display:grid;gap:2px}
+.csel-menu[hidden]{display:none}
+.csel-opt{border:0;background:transparent;color:var(--text);font:400 13px/1.3 var(--font);padding:7px 10px;border-radius:7px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.csel-opt:hover{background:var(--fill)}
+.csel-opt[aria-selected=true]{color:var(--accent);font-weight:600}
+.csel-opt[aria-selected=true]::after{content:"✓";font-size:12px}
+.chips-box{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 8px;border-radius:9px;border:1px solid var(--hair);background:var(--surface);min-height:36px;cursor:text}
+.chips-box:focus-within{border-color:var(--accent)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:var(--fill-2);color:var(--text);font:500 11.5px/1.2 var(--font)}
+.chip button{border:0;background:transparent;color:var(--text-2);cursor:pointer;padding:0;font:600 13px/1 var(--font);line-height:1}
+.chip button:hover{color:var(--warn)}
+.chips-in{border:0;background:transparent;color:var(--text);font:400 12.5px/1.3 var(--font);outline:none;min-width:88px;flex:1;padding:2px 4px}
+.rl-rule-row{display:grid;grid-template-columns:150px 1fr 28px;gap:8px;align-items:start}
+.sub-pills{display:flex;flex-wrap:wrap;gap:6px;padding:0 22px 10px}
+.sub-pill{border:1px solid var(--hair);background:var(--fill);color:var(--text-2);border-radius:999px;padding:4px 10px;font:500 11.5px/1.2 var(--font);cursor:pointer}
+.sub-pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rl-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;border-top:1px solid var(--hair-2)}
 </style>
 </head>
 <body>
@@ -348,7 +387,7 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
   <header class="bar" id="bar">
     <div class="brand"><span class="logo" id="logo"></span><span>Sort My Files</span></div>
     <div class="seg" id="srcSeg" role="group" aria-label="Folder to tidy" data-i="0"><span class="thumb"></span><button type="button" id="srcDl" aria-pressed="true">Downloads</button><button type="button" id="srcDk" aria-pressed="false">Desktop</button></div>
-    <div class="tools"><div class="seg seg3" id="viewSeg" role="group" aria-label="View" data-i="0"><span class="thumb"></span><button type="button" data-view="globe">Globe</button><button type="button" data-view="stacks">Stacks</button><button type="button" data-view="classic">Heap</button></div><button type="button" class="tool" id="btnSpace"></button><button type="button" class="iconbtn" id="btnTheme" aria-label="Appearance"></button></div>
+    <div class="tools"><div class="seg seg3" id="viewSeg" role="group" aria-label="View" data-i="0"><span class="thumb"></span><button type="button" data-view="globe">Globe</button><button type="button" data-view="stacks">Stacks</button><button type="button" data-view="classic">Heap</button></div><button type="button" class="tool" id="btnRules" hidden>Rules &amp; AI</button><button type="button" class="tool" id="btnSpace"></button><button type="button" class="iconbtn" id="btnTheme" aria-label="Appearance"></button></div>
   </header>
 
   <section class="hero">
@@ -425,6 +464,7 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
     <button type="button" class="iconbtn close" id="shClose" aria-label="Close"></button>
   </header>
   <div class="dest" id="shDest"></div>
+  <div class="sub-pills" id="shSubs" hidden></div>
   <ul class="rows" id="shRows"></ul>
 </div>
 <div class="sheet wide" id="space" role="dialog" aria-modal="true" aria-labelledby="spTitle" hidden>
@@ -434,6 +474,70 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
     <div class="sp-cards" id="spCards"></div>
     <div class="sp-h"><h5>Biggest files</h5><span id="spBigNote"></span></div>
     <ul class="big-rows" id="spBig"></ul>
+  </div>
+</div>
+<div class="sheet wide" id="rulesSheet" role="dialog" aria-modal="true" aria-labelledby="rlTitle" hidden>
+  <header><span class="ico" id="rlIco"></span><div><h4 id="rlTitle">Rules &amp; Gemini AI</h4><div class="sheet-sub" id="rlSub">Configure nested rescan, extension chips, subcategories &amp; Gemini Decisions</div></div><button type="button" class="iconbtn close" id="rlClose" aria-label="Close"></button></header>
+  <div class="rl-tabs" role="tablist">
+    <button type="button" class="rl-tab" data-tab="general" aria-selected="true">Folders</button>
+    <button type="button" class="rl-tab" data-tab="rules" aria-selected="false">Extensions</button>
+    <button type="button" class="rl-tab" data-tab="subs" aria-selected="false">Subcategories</button>
+    <button type="button" class="rl-tab" data-tab="ai" aria-selected="false">Security &amp; AI</button>
+  </div>
+  <div class="rl-body">
+    <div class="rl-pane" data-pane="general">
+      <div class="rl-card">
+        <div class="sw-row" id="swInsideRow"><div><span>Sort inside folder</span><small>Keep category folders inside Downloads/Desktop instead of OS Pictures/Documents</small></div><button type="button" class="sw" id="rlInside" role="switch" aria-checked="true"></button></div>
+        <div class="sw-row" id="swRescanRow"><div><span>Deep-scan &amp; fix nested misplaced files</span><small>Walk inside category folders to fix mis-sorted files &amp; subcategories</small></div><button type="button" class="sw" id="rlRescan" role="switch" aria-checked="true"></button></div>
+        <div class="sw-row" id="swUnblockRow"><div><span>Unblock Office &amp; PDF previews on Windows</span><small>Remove Mark-of-the-Web after moving so Explorer preview works</small></div><button type="button" class="sw" id="rlUnblock" role="switch" aria-checked="true"></button></div>
+      </div>
+      <div class="rl-card">
+        <div class="rl-lbl">Protected Folders <span style="font-weight:400;opacity:.75">(never scanned or touched)</span><div class="chips-box" id="rlProtectedChips"></div></div>
+        <div class="rl-lbl">Collection Folders <span style="font-weight:400;opacity:.75">(pull files from these subfolders)</span><div class="chips-box" id="rlCollectChips"></div></div>
+      </div>
+    </div>
+    <div class="rl-pane" data-pane="rules" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font:600 12.5px/1.2 var(--font);color:var(--text-2)">Category → Extension Chips (press Enter or comma to add)</span><button type="button" class="btn" id="rlAddRule" style="padding:5px 11px;font-size:12px">+ Add Category</button></div>
+      <div id="rlRulesList" style="display:grid;gap:8px"></div>
+    </div>
+    <div class="rl-pane" data-pane="subs" hidden>
+      <div style="display:grid;grid-template-columns:1fr 130px auto;gap:10px;align-items:end">
+        <div class="rl-lbl">Category<div class="csel" id="rlSubGroupSel"></div></div>
+        <div class="rl-lbl">Fallback<input type="text" class="rl-input" id="rlSubFallback" placeholder="General"></div>
+        <div class="sw-row" style="padding-bottom:6px"><span>Enabled</span><button type="button" class="sw" id="rlSubEnabled" role="switch" aria-checked="true"></button></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font:600 12px/1.2 var(--font);color:var(--text-2)">Subcategories (Toggle, Rename, Edit Pattern Chips, or Delete)</span>
+        <button type="button" class="btn" id="rlAddSub" style="padding:5px 11px;font-size:12px">+ Add Subcategory</button>
+      </div>
+      <div id="rlSubsList" style="display:grid;gap:8px"></div>
+    </div>
+    <div class="rl-pane" data-pane="ai" hidden>
+      <div class="rl-card">
+        <div class="sw-row"><div><span>Script Quarantine Protection</span><small>Move risky scripts &amp; suspicious files to Security Review/Scripts</small></div><button type="button" class="sw" id="rlScriptProt" role="switch" aria-checked="true"></button></div>
+        <div class="rl-lbl">Risky Extensions<div class="chips-box" id="rlRiskyChips"></div></div>
+        <div class="rl-lbl">Suspicious Name Patterns<div class="chips-box" id="rlSuspiciousChips"></div></div>
+      </div>
+      <div class="rl-card">
+        <div class="sw-row"><div><span>Enable Gemini / AI Decisions</span><small>Classify unknown &amp; General files in batches via structured JSON</small></div><button type="button" class="sw" id="rlAiEnabled" role="switch" aria-checked="false"></button></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="rl-lbl">AI Provider<div class="csel" id="rlProviderSel"></div></div>
+          <div class="rl-lbl">Gemini Model<input type="text" class="rl-input" id="rlGeminiModel" placeholder="gemini-2.5-flash-lite"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 140px;gap:10px">
+          <div class="rl-lbl"><span>Gemini API Key <small id="rlKeyStatus" style="opacity:.7"></small></span><input type="password" class="rl-input" id="rlGeminiKey" placeholder="Paste key (blank keeps saved)"></div>
+          <div class="rl-lbl">Confidence (<span id="rlConfVal">72%</span>)<input type="range" id="rlConf" min="40" max="95" step="1" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="rl-foot">
+    <div id="rlMsg" style="font-size:12px;color:var(--text-2)"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn" id="rlUnblockNow">Unblock Docs</button>
+      <button type="button" class="btn" id="rlAskGemini">Save &amp; Ask Gemini</button>
+      <button type="button" class="btn primary" id="rlSave">Save &amp; Rescan</button>
+    </div>
   </div>
 </div>
 <div class="sheet" id="share" role="dialog" aria-modal="true" aria-label="Share card" hidden>
@@ -681,11 +785,14 @@ async function apiPost(p, body) {
 const reasons = res => (res.skipped || []).map(s => s.name ? s.name + ' (' + s.why + ')' : s.why);
 const live = {
   sources: SV ? SV.places || ['downloads'] : [],
-  async list(place) {
-    const r = await apiFetch('/api/scan?place=' + place), j = await r.json().catch(() => ({}));
+  async list(place, useAi) {
+    const r = await apiFetch('/api/scan?place=' + place + (useAi ? '&ai=1' : '')), j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(j.error || 'HTTP ' + r.status); e.code = j.error === 'no access' ? 'no_access' : ''; e.path = j.path; throw e; }
     return j;
   },
+  async getConfig() { const r = await apiFetch('/api/config'); return r.json(); },
+  async saveConfig(cfg) { return apiPost('/api/config', cfg); },
+  async unblock(place) { return apiPost('/api/unblock', {place}); },
   async thumb(place, name) { const r = await apiFetch('/api/preview?place=' + place + '&name=' + encodeURIComponent(name)); return r.ok ? r.blob() : null; },
   async apply(place, names) { const res = await apiPost('/api/move', {place, names}); return {moved: res.moved || 0, errors: reasons(res)}; },
   async undo(place) { const res = await apiPost('/api/undo', {place}); return {restored: res.restored || 0, errors: reasons(res)}; },
@@ -843,7 +950,7 @@ let endSize = 22, globeR = 180, mosaic = null;
 const busyPhase = () => phase === 'loading' || phase === 'sorting' || phase === 'applying';
 const chosen = () => recs.filter(r => !skip.has(r.cat));
 const destOf = c => svInfo && svInfo.dests ? svInfo.dests[c.id] : null;
-function movable() { return svInfo.files.map(f => ({name: f.name, size: f.size, ext: f.ext || extOf(f.name), cat: f.kind, base: f.was})); }
+function movable() { return svInfo.files.map(f => ({name: f.name, size: f.size, ext: f.ext || extOf(f.name), cat: f.kind, base: f.was, subfolder: f.subfolder || '', targetFolder: f.targetFolder || '', reason: f.reason || '', misplaced: !!f.misplaced, fromFolder: f.fromFolder || ''})); }
 function setView(v) {
   if (v === VIEW || busyPhase()) return;
   VIEW = v; root.dataset.view = v;
@@ -1394,15 +1501,38 @@ function openSheet(c) {
   $('shSub').textContent = plural(list.length, 'file') + ' · ' + fmtSize(list.reduce((s, r) => s + r.size, 0));
   const stays = phase !== 'idle' && skip.has(c.id), d = destOf(c);
   $('shDest').innerHTML = svgIcon('arrow', 2); $('shDest').append(stays || !d ? 'Stays where it is' : (phase === 'done' ? 'Now in ' : 'Goes to ') + d);
-  const ul = $('shRows'); ul.textContent = '';
-  for (const r of list.slice(0, 400)) {
-    const li = document.createElement('li'), th = document.createElement('span'), fn = document.createElement('span'), fs = document.createElement('span');
-    th.className = 'th'; th.style.backgroundImage = 'url("' + (r.url || fileArt(r, 0).url) + '")';
-    fn.className = 'fn'; fn.textContent = r.name; fn.title = r.name;
-    fs.className = 'fs'; fs.textContent = fmtSize(r.size);
-    li.append(th, fn, fs); ul.appendChild(li);
+  const subsBox = $('shSubs'); subsBox.textContent = '';
+  const subCounts = new Map();
+  for (const r of list) { const k = r.subfolder || '(root)'; subCounts.set(k, (subCounts.get(k) || 0) + 1); }
+  let activeSub = null;
+  function renderSheetRows() {
+    const ul = $('shRows'); ul.textContent = '';
+    const filtered = activeSub ? list.filter(r => (r.subfolder || '(root)') === activeSub) : list;
+    for (const r of filtered.slice(0, 400)) {
+      const li = document.createElement('li'), th = document.createElement('span'), fn = document.createElement('span'), fs = document.createElement('span');
+      th.className = 'th'; th.style.backgroundImage = 'url("' + (r.url || fileArt(r, 0).url) + '")';
+      const route = (r.misplaced && r.fromFolder ? ' [from ' + r.fromFolder + ']' : '') + (r.subfolder ? '  →  ' + r.subfolder : '');
+      fn.className = 'fn'; fn.textContent = r.name + route; fn.title = r.name + (r.reason ? ' (' + r.reason + ')' : '');
+      fs.className = 'fs'; fs.textContent = fmtSize(r.size);
+      li.append(th, fn, fs); ul.appendChild(li);
+    }
+    if (filtered.length > 400) { const li = document.createElement('li'); li.className = 'more'; li.textContent = '… and ' + (filtered.length - 400).toLocaleString() + ' more'; ul.appendChild(li); }
   }
-  if (list.length > 400) { const li = document.createElement('li'); li.className = 'more'; li.textContent = '… and ' + (list.length - 400).toLocaleString() + ' more'; ul.appendChild(li); }
+  if (subCounts.size > 1 || (subCounts.size === 1 && !subCounts.has('(root)'))) {
+    subsBox.hidden = false;
+    const allPill = document.createElement('button');
+    allPill.type = 'button'; allPill.className = 'sub-pill on'; allPill.textContent = 'All (' + list.length + ')';
+    allPill.onclick = () => { activeSub = null; subsBox.querySelectorAll('.sub-pill').forEach(p => p.classList.remove('on')); allPill.classList.add('on'); renderSheetRows(); };
+    subsBox.appendChild(allPill);
+    for (const [subName, cnt] of subCounts.entries()) {
+      const p = document.createElement('button');
+      p.type = 'button'; p.className = 'sub-pill'; p.textContent = subName + ' · ' + cnt;
+      p.onclick = () => { activeSub = subName; subsBox.querySelectorAll('.sub-pill').forEach(x => x.classList.remove('on')); p.classList.add('on'); renderSheetRows(); };
+      subsBox.appendChild(p);
+    }
+  } else { subsBox.hidden = true; }
+  renderSheetRows();
+  const ul = $('shRows');
   // The sheet grows out of the card that was clicked, and shrinks back into it.
   sh.hidden = false;
   const b = c.el.getBoundingClientRect(), w = sh.offsetWidth, h = sh.offsetHeight;
@@ -1483,6 +1613,285 @@ async function binGroup(g, btn) {
 }
 $('btnSpace').onclick = openSpace;
 $('spClose').onclick = () => closeModal($('space'));
+
+// ============ rules & Gemini AI configuration ============
+if (SV) {
+  $('btnRules').hidden = false;
+  $('rlIco').innerHTML = svgIcon('code', 2);
+  $('rlClose').innerHTML = svgIcon('close', 2);
+
+  let loadedCfg = null;
+  let activeSubGroup = 'Documents';
+  let activeProvider = 'gemini';
+
+  function setSwitch(el, val) { el.setAttribute('aria-checked', val ? 'true' : 'false'); }
+  function getSwitch(el) { return el.getAttribute('aria-checked') === 'true'; }
+  document.querySelectorAll('#rulesSheet .sw').forEach(sw => {
+    sw.onclick = e => { e.stopPropagation(); setSwitch(sw, !getSwitch(sw)); };
+  });
+  document.querySelectorAll('#rulesSheet .sw-row').forEach(row => {
+    row.onclick = e => {
+      if (e.target.closest('.sw')) return;
+      const sw = row.querySelector('.sw');
+      if (sw) setSwitch(sw, !getSwitch(sw));
+    };
+  });
+
+  // Tabs
+  document.querySelectorAll('#rulesSheet .rl-tab').forEach(tab => {
+    tab.onclick = () => {
+      const target = tab.dataset.tab;
+      document.querySelectorAll('#rulesSheet .rl-tab').forEach(t => t.setAttribute('aria-selected', t === tab ? 'true' : 'false'));
+      document.querySelectorAll('#rulesSheet .rl-pane').forEach(p => { p.hidden = p.dataset.pane !== target; });
+    };
+  });
+
+  // Custom Select
+  function mountSelect(container, options, value, onChange) {
+    container.textContent = '';
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'csel-btn';
+    const menu = document.createElement('div');
+    menu.className = 'csel-menu'; menu.hidden = true;
+    const setVal = v => {
+      const hit = options.find(o => o.value === v) || options[0];
+      btn.textContent = hit.label;
+      menu.querySelectorAll('.csel-opt').forEach(o => o.setAttribute('aria-selected', o.dataset.value === hit.value ? 'true' : 'false'));
+    };
+    options.forEach(opt => {
+      const o = document.createElement('button');
+      o.type = 'button'; o.className = 'csel-opt'; o.dataset.value = opt.value; o.textContent = opt.label;
+      o.onclick = e => { e.stopPropagation(); menu.hidden = true; setVal(opt.value); onChange(opt.value); };
+      menu.appendChild(o);
+    });
+    btn.onclick = e => {
+      e.stopPropagation();
+      const wasHidden = menu.hidden;
+      document.querySelectorAll('.csel-menu').forEach(m => { m.hidden = true; });
+      menu.hidden = !wasHidden;
+    };
+    setVal(value);
+    container.append(btn, menu);
+  }
+  document.addEventListener('click', () => { document.querySelectorAll('.csel-menu').forEach(m => { m.hidden = true; }); });
+
+  // Chip Input
+  function mountChips(box, initialItems, { placeholder = 'Add…', lowercase = false, stripDot = false, onChange } = {}) {
+    let items = [...(initialItems || [])];
+    box.textContent = '';
+    const input = document.createElement('input');
+    input.type = 'text'; input.className = 'chips-in'; input.placeholder = placeholder;
+    function render() {
+      box.querySelectorAll('.chip').forEach(c => c.remove());
+      items.forEach((val, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        const txt = document.createElement('span'); txt.textContent = val;
+        const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove ' + val);
+        x.onclick = e => { e.stopPropagation(); items.splice(idx, 1); render(); if (onChange) onChange(items); };
+        chip.append(txt, x);
+        box.insertBefore(chip, input);
+      });
+    }
+    function commit(raw) {
+      raw.split(',').map(s => s.trim()).filter(Boolean).forEach(part => {
+        let v = lowercase ? part.toLowerCase() : part;
+        if (stripDot) v = v.replace(/^\./, '');
+        if (v && !items.some(x => x.toLowerCase() === v.toLowerCase())) items.push(v);
+      });
+      input.value = '';
+      render();
+      if (onChange) onChange(items);
+    }
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); if (input.value.trim()) commit(input.value); }
+      else if (e.key === 'Backspace' && !input.value && items.length) { items.pop(); render(); if (onChange) onChange(items); }
+    });
+    input.addEventListener('blur', () => { if (input.value.trim()) commit(input.value); });
+    box.onclick = () => input.focus();
+    box.appendChild(input);
+    render();
+    return () => items;
+  }
+
+  let getProtected = () => [], getCollect = () => [], getRisky = () => [], getSuspicious = () => [];
+  let ruleGetters = [];
+
+  function renderRulesRows(rules) {
+    const box = $('rlRulesList'); box.textContent = ''; ruleGetters = [];
+    Object.entries(rules || {}).forEach(([folder, exts]) => {
+      const row = document.createElement('div'); row.className = 'rl-rule-row';
+      const fIn = document.createElement('input');
+      fIn.className = 'rl-input'; fIn.value = folder; fIn.placeholder = 'Folder';
+      const cBox = document.createElement('div'); cBox.className = 'chips-box';
+      const getExts = mountChips(cBox, exts, { placeholder: 'Add ext…', lowercase: true, stripDot: true });
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'btn'; del.textContent = '×'; del.style.cssText = 'padding:6px 9px;font-size:13px';
+      del.onclick = () => { row.remove(); ruleGetters = ruleGetters.filter(g => g.row !== row); };
+      ruleGetters.push({ row, getFolder: () => fIn.value.trim(), getExts });
+      row.append(fIn, cBox, del); box.appendChild(row);
+    });
+  }
+
+  function ensureSubGroup(name) {
+    loadedCfg.subcategories = loadedCfg.subcategories || {};
+    if (!loadedCfg.subcategories[name]) {
+      loadedCfg.subcategories[name] = { enabled: true, fallback: 'General', items: [] };
+    }
+    return loadedCfg.subcategories[name];
+  }
+
+  function renderSubcategoryEditor() {
+    if (!loadedCfg) return;
+    const grp = ensureSubGroup(activeSubGroup);
+    setSwitch($('rlSubEnabled'), grp.enabled !== false);
+    $('rlSubEnabled').onclick = e => {
+      e.stopPropagation();
+      const next = !getSwitch($('rlSubEnabled'));
+      setSwitch($('rlSubEnabled'), next);
+      grp.enabled = next;
+    };
+    $('rlSubFallback').value = grp.fallback || '';
+    $('rlSubFallback').oninput = () => { grp.fallback = $('rlSubFallback').value.trim(); };
+
+    const box = $('rlSubsList'); box.textContent = '';
+    (grp.items || []).forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:grid;grid-template-columns:40px 150px 1fr 28px;gap:8px;align-items:start';
+      const sw = document.createElement('button');
+      sw.type = 'button'; sw.className = 'sw'; sw.setAttribute('role', 'switch');
+      sw.style.marginTop = '6px';
+      setSwitch(sw, item.enabled !== false);
+      sw.onclick = e => { e.stopPropagation(); const n = !getSwitch(sw); setSwitch(sw, n); item.enabled = n; };
+
+      const nIn = document.createElement('input');
+      nIn.className = 'rl-input'; nIn.value = item.name || ''; nIn.placeholder = 'Subfolder';
+      nIn.oninput = () => { item.name = nIn.value.trim(); };
+
+      const cBox = document.createElement('div'); cBox.className = 'chips-box';
+      mountChips(cBox, item.patterns || [], {
+        placeholder: 'Add pattern…',
+        lowercase: true,
+        onChange: arr => { item.patterns = [...arr]; }
+      });
+
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'btn'; del.textContent = '×';
+      del.style.cssText = 'padding:6px 9px;font-size:13px';
+      del.title = 'Delete subcategory';
+      del.onclick = () => { grp.items.splice(idx, 1); renderSubcategoryEditor(); };
+
+      row.append(sw, nIn, cBox, del);
+      box.appendChild(row);
+    });
+  }
+
+  $('rlAddSub').onclick = () => {
+    if (!loadedCfg) return;
+    const grp = ensureSubGroup(activeSubGroup);
+    grp.items = grp.items || [];
+    grp.items.unshift({ name: 'New Subcategory', enabled: true, patterns: [], extensions: [] });
+    renderSubcategoryEditor();
+  };
+
+  $('rlAddRule').onclick = () => {
+    const rules = collectRulesFromUI();
+    let name = 'Custom', i = 2;
+    while (rules[name]) { name = 'Custom ' + i++; }
+    rules[name] = [];
+    renderRulesRows(rules);
+  };
+
+  function collectRulesFromUI() {
+    const out = {};
+    for (const g of ruleGetters) {
+      const f = g.getFolder();
+      if (f) out[f] = g.getExts();
+    }
+    return out;
+  }
+
+  $('rlConf').oninput = () => { $('rlConfVal').textContent = $('rlConf').value + '%'; };
+
+  async function openRules() {
+    if (busyPhase()) return;
+    $('rlMsg').textContent = '';
+    loadedCfg = await live.getConfig();
+    setSwitch($('rlInside'), !!loadedCfg.insideMode);
+    setSwitch($('rlRescan'), loadedCfg.rescanCategoryFolders !== false);
+    setSwitch($('rlUnblock'), !!loadedCfg.unblockDocumentsOnMove);
+    getProtected = mountChips($('rlProtectedChips'), loadedCfg.protectedFolders || [], { placeholder: 'Add protected folder…' });
+    getCollect = mountChips($('rlCollectChips'), loadedCfg.collectFromFolders || [], { placeholder: 'Add source folder…' });
+    renderRulesRows(loadedCfg.rules || {});
+
+    const subKeys = Array.from(new Set([...Object.keys(loadedCfg.rules || {}), ...Object.keys(loadedCfg.subcategories || {})]));
+    if (!subKeys.includes(activeSubGroup)) activeSubGroup = subKeys[0] || 'Documents';
+    mountSelect($('rlSubGroupSel'), subKeys.map(k => ({ value: k, label: k })), activeSubGroup, v => { activeSubGroup = v; renderSubcategoryEditor(); });
+    renderSubcategoryEditor();
+
+    const sp = loadedCfg.scriptProtection || {};
+    setSwitch($('rlScriptProt'), !!sp.enabled);
+    getRisky = mountChips($('rlRiskyChips'), sp.riskyExtensions || [], { placeholder: 'Add ext…', lowercase: true, stripDot: true });
+    getSuspicious = mountChips($('rlSuspiciousChips'), sp.suspiciousNamePatterns || [], { placeholder: 'Add pattern…', lowercase: true });
+
+    const ai = loadedCfg.aiCategorization || {};
+    setSwitch($('rlAiEnabled'), !!ai.enabled);
+    activeProvider = ai.provider || 'gemini';
+    mountSelect($('rlProviderSel'), [
+      { value: 'gemini', label: 'Gemini Decisions API' },
+      { value: 'ollama', label: 'Local Ollama' },
+      { value: 'off', label: 'Off' }
+    ], activeProvider, v => { activeProvider = v; });
+    $('rlGeminiModel').value = ai.geminiModel || 'gemini-2.5-flash-lite';
+    $('rlGeminiKey').value = '';
+    $('rlKeyStatus').textContent = ai.hasGeminiKey ? '(saved)' : '(none)';
+    const confPct = Math.round((ai.confidenceThreshold || 0.72) * 100);
+    $('rlConf').value = String(confPct);
+    $('rlConfVal').textContent = confPct + '%';
+
+    const sh = $('rulesSheet'); sh.hidden = false; sh.style.transformOrigin = '50% 45%';
+    openModal(sh);
+  }
+
+  async function saveRules(askAi) {
+    if (!loadedCfg) return;
+    loadedCfg.insideMode = getSwitch($('rlInside'));
+    loadedCfg.rescanCategoryFolders = getSwitch($('rlRescan'));
+    loadedCfg.unblockDocumentsOnMove = getSwitch($('rlUnblock'));
+    loadedCfg.protectedFolders = getProtected();
+    loadedCfg.collectFromFolders = getCollect();
+    loadedCfg.rules = collectRulesFromUI();
+    loadedCfg.scriptProtection = loadedCfg.scriptProtection || {};
+    loadedCfg.scriptProtection.enabled = getSwitch($('rlScriptProt'));
+    loadedCfg.scriptProtection.riskyExtensions = getRisky();
+    loadedCfg.scriptProtection.suspiciousNamePatterns = getSuspicious();
+    loadedCfg.aiCategorization = loadedCfg.aiCategorization || {};
+    loadedCfg.aiCategorization.enabled = getSwitch($('rlAiEnabled'));
+    loadedCfg.aiCategorization.provider = activeProvider;
+    loadedCfg.aiCategorization.geminiModel = $('rlGeminiModel').value.trim() || 'gemini-2.5-flash-lite';
+    loadedCfg.aiCategorization.confidenceThreshold = Number($('rlConf').value) / 100;
+    if ($('rlGeminiKey').value.trim()) loadedCfg.aiCategorization.geminiApiKey = $('rlGeminiKey').value.trim();
+
+    $('rlMsg').textContent = askAi ? 'Saving & asking Gemini…' : 'Saving…';
+    const res = await live.saveConfig(loadedCfg);
+    if (res && res.error) { $('rlMsg').textContent = res.error; return; }
+    closeModal($('rulesSheet'));
+    if (askAi) {
+      svInfo = await live.list(src, true);
+      if (svInfo && svInfo.aiWarning) alert('AI note: ' + svInfo.aiWarning);
+    }
+    await toIdle();
+  }
+  $('btnRules').onclick = openRules;
+  $('rlClose').onclick = () => closeModal($('rulesSheet'));
+  $('rlSave').onclick = () => saveRules(false);
+  $('rlAskGemini').onclick = () => { setSwitch($('rlAiEnabled'), true); saveRules(true); };
+  $('rlUnblockNow').onclick = async () => {
+    $('rlMsg').textContent = 'Unblocking documents…';
+    const res = await live.unblock(src);
+    $('rlMsg').textContent = 'Unblocked ' + (res.unblocked || 0) + ' document(s) for Explorer preview.';
+  };
+}
 
 // ============ share card: numbers only, made on this computer ============
 let cardBlob = null;

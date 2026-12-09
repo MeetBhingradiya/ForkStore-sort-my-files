@@ -16,6 +16,39 @@
 
 ![Sort My Files sorting 1,000 files from a globe into twelve folders](docs/img/demo.gif)
 
+---
+
+## Fork Enhancements (Rust Port — Meet Bhingradiya × Antigravity)
+
+This fork extends [Sakshammp4/sort-my-files](https://github.com/Sakshammp4/sort-my-files) with a native **Rust** backend (`src/`) and an upgraded **Rules & AI** configuration UI (`sortmyfiles/ui/index.html`) built with **Antigravity**, while preserving the original Globe/Stacks/Heap UI, Space report, Recycle Bin cleanup, and one-click Undo.
+
+### Summary of Changes Over Upstream
+- **Native Rust Backend (~1.84 MB single binary, low memory, parallel I/O):**
+  - `src/main.rs`, `src/server.rs`, `src/place.rs`: Local-only `tiny_http` server (`127.0.0.1` + `X-SMF-Token`), `rayon` parallel directory scanning & SHA-256 duplicate fingerprinting, `trash` crate for native Recycle Bin / Trash, and `--dry-run` CLI mode.
+- **Deep Nested Rescan + Protected & Collection Folders (`src/config.rs`, `src/place.rs`):**
+  - Walks inside category folders (`rescanCategoryFolders`) to detect and fix mis-sorted nested files and subcategories.
+  - Supports **Collection Folders** (e.g. `Quick Share`, `Phone Link`) and **Protected Folders** (e.g. `Security Review`, `MYSY`, `Pinterest`) that are never scanned or modified.
+- **Dynamic Subcategories & Custom Rules (`src/classifier.rs`, `src/config.rs`):**
+  - Configurable `rules` (`Images`, `Documents`, `Spreadsheets`, `Slides`, `Video`, `Music`, `Compressed`, `Programs`, `CodeAndMarkup`, `NetworkAndDesign`, `Trading`, etc.).
+  - Dynamic `subcategories` engine (`Documents/ERP/Assignments`, `Documents/Invoices`, `Images/WhatsApp`, `Programs/JAR/Minecraft`, etc.) with PNG/JPEG/GIF/BMP/WEBP header dimension probing (`Icons` vs `Camera`).
+- **Script Quarantine & Windows Preview Unblocking (`src/classifier.rs`, `src/place.rs`):**
+  - Routes risky script extensions and suspicious filenames to `Security Review/Scripts`.
+  - Native Windows `:Zone.Identifier` ADS removal for Office/PDF documents (`unblockDocumentsOnMove` + **Unblock Docs** button).
+- **Batched Gemini Decisions API + Ollama Fallback (`src/gemini.rs`):**
+  - Opt-in batched classification for unknown/`General` files using Gemini's structured JSON `responseSchema` (or local Ollama).
+- **Upgraded Rules & AI UI (`sortmyfiles/ui/index.html`):**
+  - 4-tab modal (`Folders`, `Extensions`, `Subcategories`, `Security & AI`) with custom toggle switches, custom select dropdowns, interactive tag/chip inputs, and subcategory filter pills in the file preview sheet.
+
+### Build & Run (Rust)
+
+```sh
+cargo build --release
+./target/release/sortmyfiles        # launches local UI (http://127.0.0.1:8787)
+./target/release/sortmyfiles --folder ~/Downloads --inside --dry-run
+```
+
+---
+
 ## What it does
 
 Sort My Files reads your Downloads folder and Desktop, works out what every file is, and shows you where each one would go. Nothing moves until you press **Move**.
