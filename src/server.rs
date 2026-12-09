@@ -3,8 +3,9 @@ use crate::config::{save_config, AppConfig};
 use crate::place::{plain_name, Place};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::fs;
-use std::path::PathBuf;
+use std::fs::{self, File};
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -89,7 +90,7 @@ fn is_local_host(req: &Request) -> bool {
     matches!(host.as_str(), "127.0.0.1" | "localhost" | "[::1]")
 }
 
-fn is_authorized(req: &Request, state: &ServerState) -> bool {
+fn is_authorized(req: &Request, state: &ServerState, query_token: Option<&str>) -> bool {
     if !is_local_host(req) {
         return false;
     }
@@ -98,6 +99,7 @@ fn is_authorized(req: &Request, state: &ServerState) -> bool {
         .iter()
         .find(|h| h.field.equiv("X-SMF-Token"))
         .map(|h| h.value.as_str())
+        .or(query_token)
         .unwrap_or("");
     if tok == state.token {
         state.last_seen_secs.store(now_secs(), Ordering::Relaxed);
@@ -105,6 +107,138 @@ fn is_authorized(req: &Request, state: &ServerState) -> bool {
     } else {
         false
     }
+}
+
+fn mime_for_ext(ext: &str) -> &'static str {
+    match ext {
+        "jpg" | "jpeg" => "image/jpeg",
+        "png" => "image/png",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "bmp" => "image/bmp",
+        "avif" => "image/avif",
+        "svg" => "image/svg+xml",
+        "ico" => "image/x-icon",
+        "mp4" | "m4v" => "video/mp4",
+        "webm" => "video/webm",
+        "mov" => "video/quicktime",
+        "mkv" => "video/x-matroska",
+        "avi" => "video/x-msvideo",
+        "ogv" => "video/ogg",
+        "mp3" => "audio/mpeg",
+        "wav" => "audio/wav",
+        "ogg" | "opus" => "audio/ogg",
+        "m4a" | "aac" => "audio/mp4",
+        "flac" => "audio/flac",
+        "pdf" => "application/pdf",
+        "txt" | "md" | "log" | "csv" | "tsv" | "json" | "xml" | "yaml" | "yml" | "toml"
+        | "ini" | "ts" | "tsx" | "js" | "jsx" | "mjs" | "py" | "rs" | "go" | "java" | "c"
+        | "cpp" | "h" | "hpp" | "cs" | "php" | "sql" | "css" | "scss" | "html" | "htm"
+        | "sh" | "bat" | "cmd" | "ps1" | "mq4" | "mq5" | "mqh" => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    }
+}
+
+fn resolve_safe_file(root: &Path, from: &str, name: &str) -> Option<PathBuf> {
+    if !plain_name(name) {
+        return None;
+    }
+    let mut candidate = root.to_path_buf();
+    if !from.is_empty() {
+        for seg in from.split(['/', '\\']) {
+            if seg.is_empty() || seg == "." || seg == ".." || seg.contains('\0') {
+                return None;
+            }
+            candidate.push(seg);
+        }
+    }
+    candidate.push(name);
+    let canon_root = fs::canonicalize(root).ok()?;
+    let canon_file = fs::canonicalize(&candidate).ok()?;
+    if canon_file.starts_with(&canon_root) && canon_file.is_file() {
+        Some(canon_file)
+    } else {
+        None
+    }
+}
+
+fn respond_file_ranged(req: Request, path: &Path, content_type: &str) {
+    let Ok(meta) = fs::metadata(path) else {
+        respond_json(req, 404, &json!({ "error": "not found" }));
+        return;
+    };
+    let total = meta.len();
+    let range_hdr = req
+        .headers()
+        .iter()
+        .find(|h| h.field.equiv("Range"))
+        .map(|h| h.value.as_str().to_string());
+
+    if let Some(rh) = range_hdr {
+        if let Some(spec) = rh.strip_prefix("bytes=") {
+            let (s_str, e_str) = spec.split_once('-').unwrap_or((spec, ""));
+            let start = s_str.trim().parse::<u64>().unwrap_or(0);
+            let mut end = e_str
+                .trim()
+                .parse::<u64>()
+                .unwrap_or_else(|_| total.saturating_sub(1));
+            if total == 0 || start >= total {
+                let mut resp = Response::empty(416);
+                if let Ok(h) = Header::from_bytes(&b"Content-Range"[..], format!("bytes */{total}").as_bytes()) {
+                    resp.add_header(h);
+                }
+                let _ = req.respond(resp);
+                return;
+            }
+            end = end.min(total - 1);
+            let len = end - start + 1;
+            if let Ok(mut f) = File::open(path) {
+                if f.seek(SeekFrom::Start(start)).is_ok() {
+                    let reader = f.take(len);
+                    let mut resp = Response::new(
+                        StatusCode(206),
+                        vec![],
+                        reader,
+                        Some(len as usize),
+                        None,
+                    );
+                    if let Ok(h) = Header::from_bytes(&b"Content-Type"[..], content_type.as_bytes()) {
+                        resp.add_header(h);
+                    }
+                    if let Ok(h) = Header::from_bytes(&b"Accept-Ranges"[..], &b"bytes"[..]) {
+                        resp.add_header(h);
+                    }
+                    if let Ok(h) = Header::from_bytes(
+                        &b"Content-Range"[..],
+                        format!("bytes {start}-{end}/{total}").as_bytes(),
+                    ) {
+                        resp.add_header(h);
+                    }
+                    if let Ok(h) = Header::from_bytes(&b"X-Content-Type-Options"[..], &b"nosniff"[..]) {
+                        resp.add_header(h);
+                    }
+                    let _ = req.respond(resp);
+                    return;
+                }
+            }
+        }
+    }
+
+    let Ok(f) = File::open(path) else {
+        respond_json(req, 404, &json!({ "error": "not found" }));
+        return;
+    };
+    let mut resp = Response::from_file(f);
+    if let Ok(h) = Header::from_bytes(&b"Content-Type"[..], content_type.as_bytes()) {
+        resp.add_header(h);
+    }
+    if let Ok(h) = Header::from_bytes(&b"Accept-Ranges"[..], &b"bytes"[..]) {
+        resp.add_header(h);
+    }
+    if let Ok(h) = Header::from_bytes(&b"X-Content-Type-Options"[..], &b"nosniff"[..]) {
+        resp.add_header(h);
+    }
+    let _ = req.respond(resp);
 }
 
 fn respond_json(req: Request, status: u16, body: &Value) {
@@ -213,7 +347,7 @@ fn handle_request(mut req: Request, state: &ServerState) {
             return;
         }
 
-        if !is_authorized(&req, state) {
+        if !is_authorized(&req, state, q.get("token").map(|s| s.as_str())) {
             respond_json(req, 403, &json!({ "error": "not allowed" }));
             return;
         }
@@ -250,29 +384,16 @@ fn handle_request(mut req: Request, state: &ServerState) {
             return;
         }
 
-        if path == "/api/preview" {
+        if path == "/api/preview" || path == "/api/file" {
             let name = q.get("name").map(|s| s.as_str()).unwrap_or("");
-            if !plain_name(name) {
+            let from = q.get("from").map(|s| s.as_str()).unwrap_or("");
+            let Some(file_path) = resolve_safe_file(&place.root, from, name) else {
                 respond_json(req, 404, &json!({ "error": "no preview" }));
                 return;
-            }
-            let p = place.root.join(name);
+            };
             let ext = ext_of(name);
-            if p.is_file() && matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "avif") {
-                if let Ok(meta) = fs::metadata(&p) {
-                    if meta.len() <= 30 * 1024 * 1024 {
-                        if let Ok(bytes) = fs::read(&p) {
-                            let ct = match ext.as_str() {
-                                "jpg" => "image/jpeg",
-                                _ => Box::leak(format!("image/{ext}").into_boxed_str()),
-                            };
-                            respond_bytes(req, 200, bytes, ct);
-                            return;
-                        }
-                    }
-                }
-            }
-            respond_json(req, 404, &json!({ "error": "no preview" }));
+            let ct = mime_for_ext(&ext);
+            respond_file_ranged(req, &file_path, ct);
             return;
         }
 
@@ -281,7 +402,7 @@ fn handle_request(mut req: Request, state: &ServerState) {
     }
 
     if req.method() == &Method::Post {
-        if !is_authorized(&req, state) {
+        if !is_authorized(&req, state, None) {
             respond_json(req, 403, &json!({ "error": "not allowed" }));
             return;
         }

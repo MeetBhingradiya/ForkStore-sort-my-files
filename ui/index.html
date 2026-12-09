@@ -379,6 +379,12 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
 .sub-pill{border:1px solid var(--hair);background:var(--fill);color:var(--text-2);border-radius:999px;padding:4px 10px;font:500 11.5px/1.2 var(--font);cursor:pointer}
 .sub-pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .rl-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;border-top:1px solid var(--hair-2)}
+.rows li.clickable{cursor:pointer;border-radius:8px;transition:background .15s}
+.rows li.clickable:hover{background:var(--fill)}
+.vw-body{padding:16px 20px;display:grid;place-items:center;max-height:74vh;overflow:auto}
+.vw-media{max-width:100%;max-height:66vh;border-radius:10px;background:#000}
+.vw-pdf{width:100%;height:68vh;border:0;border-radius:10px;background:#fff}
+.vw-pre{width:100%;max-height:66vh;overflow:auto;margin:0;padding:14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--hair-2);font:400 12.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--text);white-space:pre-wrap;word-break:break-word;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -543,6 +549,10 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
 <div class="sheet" id="share" role="dialog" aria-modal="true" aria-label="Share card" hidden>
   <img id="cardImg" alt="Your share card">
   <div class="actions"><a class="btn primary" id="cardSave" download="sort-my-files.png">Save image</a><button type="button" class="btn" id="cardCopy">Copy image</button><button type="button" class="btn quiet" id="cardClose">Close</button></div>
+</div>
+<div class="sheet wide" id="viewerSheet" role="dialog" aria-modal="true" aria-labelledby="vwTitle" hidden>
+  <header><span class="ico" id="vwIco"></span><div><h4 id="vwTitle">Preview</h4><div class="sheet-sub" id="vwSub"></div></div><div style="display:flex;gap:8px;align-items:center"><a class="btn" id="vwOpen" target="_blank" rel="noopener" style="padding:6px 12px;font-size:12px">Open / Save</a><button type="button" class="iconbtn close" id="vwClose" aria-label="Close"></button></div></header>
+  <div class="vw-body" id="vwBody"></div>
 </div>
 <div class="alert" id="alert" role="alertdialog" aria-modal="true" aria-labelledby="alTitle" hidden>
   <div class="logo" id="alLogo"></div>
@@ -1484,6 +1494,11 @@ function openModal(el) {
 }
 function closeModal(el) {
   if (el.hidden) return;
+  if (el.id === 'viewerSheet') {
+    const m = $('vwBody').querySelector('video,audio');
+    if (m) { try { m.pause(); m.removeAttribute('src'); m.load(); } catch (e) {} }
+    $('vwBody').textContent = '';
+  }
   el.classList.remove('show');
   if (!openOnes().length) $('scrim').classList.remove('show');
   setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; if (!openOnes().length) $('scrim').hidden = true; }, 420);
@@ -1514,6 +1529,7 @@ function openSheet(c) {
       const route = (r.misplaced && r.fromFolder ? ' [from ' + r.fromFolder + ']' : '') + (r.subfolder ? '  →  ' + r.subfolder : '');
       fn.className = 'fn'; fn.textContent = r.name + route; fn.title = r.name + (r.reason ? ' (' + r.reason + ')' : '');
       fs.className = 'fs'; fs.textContent = fmtSize(r.size);
+      if (SV) { li.className = 'clickable'; li.onclick = () => openFileViewer(r); }
       li.append(th, fn, fs); ul.appendChild(li);
     }
     if (filtered.length > 400) { const li = document.createElement('li'); li.className = 'more'; li.textContent = '… and ' + (filtered.length - 400).toLocaleString() + ' more'; ul.appendChild(li); }
@@ -1891,6 +1907,62 @@ if (SV) {
     const res = await live.unblock(src);
     $('rlMsg').textContent = 'Unblocked ' + (res.unblocked || 0) + ' document(s) for Explorer preview.';
   };
+}
+
+// ============ direct in-browser file viewer ============
+$('vwClose').innerHTML = svgIcon('close', 2);
+function closeViewer() {
+  const m = $('vwBody').querySelector('video,audio');
+  if (m) { try { m.pause(); m.removeAttribute('src'); m.load(); } catch (e) {} }
+  $('vwBody').textContent = '';
+  closeModal($('viewerSheet'));
+}
+$('vwClose').onclick = closeViewer;
+async function openFileViewer(r) {
+  if (!SV) return;
+  const ext = (r.ext || extOf(r.name) || '').toLowerCase();
+  const fileUrl = '/api/file?place=' + encodeURIComponent(src) + '&name=' + encodeURIComponent(r.name) +
+    (r.fromFolder ? '&from=' + encodeURIComponent(r.fromFolder) : '') + '&token=' + encodeURIComponent(SV.token);
+  $('vwIco').innerHTML = svgIcon(r.cat || 'other');
+  $('vwTitle').textContent = r.name;
+  $('vwSub').textContent = fmtSize(r.size) + (r.fromFolder ? ' · from ' + r.fromFolder : '') + (r.subfolder ? ' → ' + r.subfolder : '');
+  $('vwOpen').href = fileUrl;
+  const body = $('vwBody'); body.textContent = '';
+
+  const imgExts = new Set(['jpg','jpeg','png','gif','webp','bmp','avif','svg','ico']);
+  const vidExts = new Set(['mp4','m4v','webm','mov','mkv','avi','ogv']);
+  const audExts = new Set(['mp3','wav','ogg','opus','m4a','aac','flac']);
+  const txtExts = new Set(['txt','md','log','csv','tsv','json','xml','yaml','yml','toml','ini','ts','tsx','js','jsx','mjs','py','rs','go','java','c','cpp','h','hpp','cs','php','sql','css','scss','html','htm','sh','bat','cmd','ps1','mq4','mq5','mqh']);
+
+  if (imgExts.has(ext)) {
+    const img = document.createElement('img'); img.className = 'vw-media'; img.src = fileUrl; img.alt = r.name;
+    body.appendChild(img);
+  } else if (vidExts.has(ext)) {
+    const vid = document.createElement('video'); vid.className = 'vw-media'; vid.controls = true; vid.autoplay = true; vid.playsInline = true; vid.src = fileUrl;
+    body.appendChild(vid);
+  } else if (audExts.has(ext)) {
+    const aud = document.createElement('audio'); aud.controls = true; aud.autoplay = true; aud.style.width = '100%'; aud.src = fileUrl;
+    body.appendChild(aud);
+  } else if (ext === 'pdf') {
+    const ifr = document.createElement('iframe'); ifr.className = 'vw-pdf'; ifr.src = fileUrl; ifr.title = r.name;
+    body.appendChild(ifr);
+  } else if (txtExts.has(ext)) {
+    const pre = document.createElement('pre'); pre.className = 'vw-pre'; pre.textContent = 'Loading…';
+    body.appendChild(pre);
+    try {
+      const resp = await fetch(fileUrl);
+      const txt = await resp.text();
+      pre.textContent = txt.length > 300000 ? txt.slice(0, 300000) + '\n\n… (truncated for preview; click Open / Save for full file)' : txt;
+    } catch (e) { pre.textContent = 'Could not load text preview.'; }
+  } else {
+    const p = document.createElement('div');
+    p.style.cssText = 'text-align:center;padding:28px 16px;color:var(--text-2);font-size:13.5px;display:grid;gap:12px;justify-items:center';
+    p.innerHTML = '<div>Browser cannot inline-render <b>.' + (ext || 'file') + '</b> files directly.</div>';
+    const a = document.createElement('a'); a.className = 'btn primary'; a.href = fileUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open / Download File';
+    p.appendChild(a); body.appendChild(p);
+  }
+  const sh = $('viewerSheet'); sh.hidden = false; sh.style.transformOrigin = '50% 45%';
+  openModal(sh);
 }
 
 // ============ share card: numbers only, made on this computer ============
