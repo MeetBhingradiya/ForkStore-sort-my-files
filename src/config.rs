@@ -53,71 +53,8 @@ pub struct AppConfig {
     pub unblock_documents_on_move: bool,
     pub rules: BTreeMap<String, Vec<String>>,
     pub subcategories: BTreeMap<String, SubcategoryGroupConfig>,
-    pub image_subfolders: ImageSubfoldersConfig,
-    pub video_subfolders: VideoSubfoldersConfig,
-    pub document_subfolders: DocumentSubfoldersConfig,
-    pub program_subfolders: ProgramSubfoldersConfig,
     pub script_protection: ScriptProtectionConfig,
     pub ai_categorization: AiConfig,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct ImageSubfoldersConfig {
-    pub enabled: bool,
-    pub whatsapp_patterns: Vec<String>,
-    pub telegram_patterns: Vec<String>,
-    pub messenger_patterns: Vec<String>,
-    pub social_patterns: Vec<String>,
-    pub screenshot_patterns: Vec<String>,
-    pub icon_patterns: Vec<String>,
-    pub camera_patterns: Vec<String>,
-    pub wallpaper_patterns: Vec<String>,
-    pub diagram_patterns: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct VideoSubfoldersConfig {
-    pub enabled: bool,
-    pub whatsapp_patterns: Vec<String>,
-    pub telegram_patterns: Vec<String>,
-    pub messenger_patterns: Vec<String>,
-    pub social_patterns: Vec<String>,
-    pub movie_patterns: Vec<String>,
-    pub camera_patterns: Vec<String>,
-    pub reels_patterns: Vec<String>,
-    pub shorts_patterns: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct DocumentSubfoldersConfig {
-    pub enabled: bool,
-    pub assignment_patterns: Vec<String>,
-    pub admit_card_patterns: Vec<String>,
-    pub course_syllabus_patterns: Vec<String>,
-    pub enotes_patterns: Vec<String>,
-    pub grade_sheet_patterns: Vec<String>,
-    pub tutorial_patterns: Vec<String>,
-    pub exam_paper_patterns: Vec<String>,
-    pub invoice_patterns: Vec<String>,
-    pub resume_patterns: Vec<String>,
-    pub certificate_patterns: Vec<String>,
-    pub ebook_patterns: Vec<String>,
-    pub cheat_sheet_patterns: Vec<String>,
-    pub report_patterns: Vec<String>,
-    pub presentation_patterns: Vec<String>,
-    pub letter_patterns: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct ProgramSubfoldersConfig {
-    pub enabled: bool,
-    pub windows_patterns: Vec<String>,
-    pub android_patterns: Vec<String>,
-    pub minecraft_jar_patterns: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -145,91 +82,6 @@ pub struct AiConfig {
 
 fn s(items: &[&str]) -> Vec<String> {
     items.iter().map(|v| (*v).to_string()).collect()
-}
-
-impl Default for ImageSubfoldersConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            whatsapp_patterns: s(&["whatsapp", "wa00", "-wa0"]),
-            telegram_patterns: s(&["telegram", "photo_20"]),
-            messenger_patterns: s(&["received_"]),
-            social_patterns: s(&["instagram", "twitter", "twimg", "snapchat", "ig_"]),
-            screenshot_patterns: s(&[
-                "screenshot", "screen shot", "screengrab", "screenclip", "snip", "printscreen",
-                "screen capture",
-            ]),
-            icon_patterns: s(&["icon", "logo", "favicon", "symbol", "badge"]),
-            camera_patterns: s(&["img_", "dsc", "pxl_", "camera", "mvimg", "webcapture"]),
-            wallpaper_patterns: s(&[
-                "wallpaper", "wall paper", "desktop background", "lockscreen", "lock screen",
-            ]),
-            diagram_patterns: s(&[
-                "diagram", "flowchart", "wireframe", "uml", "architecture", "schematic", "blueprint",
-            ]),
-        }
-    }
-}
-
-impl Default for VideoSubfoldersConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            whatsapp_patterns: s(&["whatsapp", "wa00", "-wa0"]),
-            telegram_patterns: s(&["telegram", "video_20"]),
-            messenger_patterns: s(&["received_"]),
-            social_patterns: s(&["instagram", "twitter", "twimg", "snapchat", "ig_"]),
-            movie_patterns: s(&[
-                "movie", "1080p", "720p", "bluray", "brrip", "webrip", "x264", "x265", "h264",
-                "h265", "hdrip",
-            ]),
-            camera_patterns: s(&["img_", "dsc", "pxl_", "camera", "dcim", "vid_", "webcapture"]),
-            reels_patterns: s(&["reel", "instagram", "insta"]),
-            shorts_patterns: s(&["short", "ytshort", "youtube short", "tiktok", "snap"]),
-        }
-    }
-}
-
-impl Default for DocumentSubfoldersConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            assignment_patterns: s(&["assignment", "asignment", "studentsubmission"]),
-            admit_card_patterns: s(&["admit card", "admit_card", "hall ticket"]),
-            course_syllabus_patterns: s(&["course_syllabus", "course syllabus", "syllabus"]),
-            enotes_patterns: s(&["e-notes", "enotes", "notes_"]),
-            grade_sheet_patterns: s(&["grade_sheet", "grade sheet", "marksheet", "mark sheet"]),
-            tutorial_patterns: s(&["tutorial", "worksheet", "workbook", "guide", "handbook"]),
-            exam_paper_patterns: s(&[
-                "_ay", "sem", "exam", "internal", "retest", "regular", "backlog", "paper", "soe",
-            ]),
-            invoice_patterns: s(&["invoice", "receipt", "bill", "tax invoice"]),
-            resume_patterns: s(&["resume", "cv", "curriculum vitae", "cover letter", "coverletter"]),
-            certificate_patterns: s(&[
-                "certificate", "certification", "diploma", "credential", "award", "achievement",
-            ]),
-            ebook_patterns: s(&["ebook", "e-book", "kindle", "epub"]),
-            cheat_sheet_patterns: s(&["cheat sheet", "cheatsheet", "cheat_sheet", "quick reference", "quickref"]),
-            report_patterns: s(&["report", "analysis", "findings", "summary report"]),
-            presentation_patterns: s(&["presentation", "slides", "deck", "pitch"]),
-            letter_patterns: s(&[
-                "letter", "recommendation", "reference letter", "offer letter", "appointment",
-            ]),
-        }
-    }
-}
-
-impl Default for ProgramSubfoldersConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            windows_patterns: s(&["windows", "win", "setup", "installer"]),
-            android_patterns: s(&["android", "apkmirror", "arm64", "xapk", "bundle"]),
-            minecraft_jar_patterns: s(&[
-                "minecraft", "forge", "fabric", "optifine", "paper", "spigot", "bukkit",
-            ]),
-        }
-    }
 }
 
 impl Default for ScriptProtectionConfig {
@@ -382,10 +234,6 @@ impl Default for AppConfig {
             unblock_documents_on_move: true,
             rules,
             subcategories: default_subcategories(),
-            image_subfolders: ImageSubfoldersConfig::default(),
-            video_subfolders: VideoSubfoldersConfig::default(),
-            document_subfolders: DocumentSubfoldersConfig::default(),
-            program_subfolders: ProgramSubfoldersConfig::default(),
             script_protection: ScriptProtectionConfig::default(),
             ai_categorization: AiConfig::default(),
         }

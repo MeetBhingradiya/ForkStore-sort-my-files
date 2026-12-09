@@ -10,7 +10,7 @@ use std::sync::{Arc, RwLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
-const INDEX_HTML: &str = include_str!("../sortmyfiles/ui/index.html");
+const INDEX_HTML: &str = include_str!("../ui/index.html");
 const VERSION: &str = "0.3.0-rust";
 
 pub struct ServerState {

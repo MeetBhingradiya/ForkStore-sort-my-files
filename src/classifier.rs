@@ -284,3 +284,34 @@ pub fn classify_file(
         reason,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn utf8_filenames_do_not_panic() {
+        assert_eq!(ext_of("🍀test.pdf"), "pdf");
+        assert_eq!(ext_of("નમસ્તે.JPG"), "jpg");
+        assert_eq!(ext_of(".gitignore"), "");
+        assert_eq!(ext_of("📌note"), "");
+    }
+
+    #[test]
+    fn subcategory_and_quarantine_routing() {
+        let cfg = AppConfig::default();
+        let idx = build_ext_index(&cfg);
+
+        let a = classify_file(Path::new("Assignment_1.pdf"), "Assignment_1.pdf", &cfg, &idx);
+        assert_eq!(a.target_folder, "Documents");
+        assert_eq!(a.subfolder, "ERP/Assignments");
+
+        let b = classify_file(Path::new("crack.bat"), "crack.bat", &cfg, &idx);
+        assert_eq!(b.target_folder, "Security Review/Scripts");
+        assert_eq!(b.reason, "risky-script");
+
+        let c = classify_file(Path::new("optifine.jar"), "optifine.jar", &cfg, &idx);
+        assert_eq!(c.target_folder, "Programs");
+        assert_eq!(c.subfolder, "JAR/Minecraft");
+    }
+}

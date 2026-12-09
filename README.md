@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/Sakshammp4/sort-my-files/actions/workflows/ci.yml"><img src="https://github.com/Sakshammp4/sort-my-files/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
   <img src="https://img.shields.io/badge/licence-MIT-blue" alt="MIT licence">
-  <img src="https://img.shields.io/badge/python-3.8%2B-blue" alt="Python 3.8+">
+  <img src="https://img.shields.io/badge/rust-1.80%2B-orange" alt="Rust 1.80+">
 </p>
 
 ![Sort My Files sorting 1,000 files from a globe into twelve folders](docs/img/demo.gif)
@@ -25,6 +25,7 @@ This fork extends [Sakshammp4/sort-my-files](https://github.com/Sakshammp4/sort-
 ### Summary of Changes Over Upstream
 - **Native Rust Backend (~1.84 MB single binary, low memory, parallel I/O):**
   - `src/main.rs`, `src/server.rs`, `src/place.rs`: Local-only `tiny_http` server (`127.0.0.1` + `X-SMF-Token`), `rayon` parallel directory scanning & SHA-256 duplicate fingerprinting, `trash` crate for native Recycle Bin / Trash, and `--dry-run` CLI mode.
+- **UI (`ui/index.html`):** Embedded single-file web UI with Globe/Stacks/Heap views, Space report, and a 4-tab **Rules & AI** modal (switches, custom selects, extension/pattern chips, dynamic subcategories, and Gemini Decisions API).
 - **Deep Nested Rescan + Protected & Collection Folders (`src/config.rs`, `src/place.rs`):**
   - Walks inside category folders (`rescanCategoryFolders`) to detect and fix mis-sorted nested files and subcategories.
   - Supports **Collection Folders** (e.g. `Quick Share`, `Phone Link`) and **Protected Folders** (e.g. `Security Review`, `MYSY`, `Pinterest`) that are never scanned or modified.
@@ -132,14 +133,14 @@ The same options work after `SortMyFiles.exe` on Windows.
 ## For developers
 
 ```sh
-git clone https://github.com/Sakshammp4/sort-my-files && cd sort-my-files
-python3 -m sortmyfiles                      # run from source
-python3 -m unittest discover -s tests -v    # run the tests
-python3 tools/build.py                      # build dist/sortmyfiles.pyz and the demo page
+git clone https://github.com/MeetBhingradiya/ForkStore-sort-my-files && cd ForkStore-sort-my-files
+cargo run                          # run from source
+cargo test                         # run unit tests
+cargo build --release              # build target/release/sortmyfiles
 ```
 
-- `sortmyfiles/app.py` is the whole helper: one file, standard library only.
-- `sortmyfiles/ui/index.html` is the whole page: one file, no outside code.
+- `src/` is the native Rust backend (`main.rs`, `config.rs`, `classifier.rs`, `gemini.rs`, `place.rs`, `server.rs`).
+- `ui/index.html` is the embedded single-file frontend.
 - Opened on its own, the page runs as a demo with 1,000 made-up files.
 - The plan for the next versions is in [docs/PRD.md](docs/PRD.md).
 
