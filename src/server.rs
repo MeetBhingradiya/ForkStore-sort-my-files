@@ -384,6 +384,18 @@ fn handle_request(mut req: Request, state: &ServerState) {
             return;
         }
 
+        if path == "/api/history" {
+            respond_json(req, 200, &place.list_history());
+            return;
+        }
+
+        if path == "/api/fs/list" {
+            let rel = q.get("path").map(|s| s.as_str()).unwrap_or("");
+            let cfg = state.config.read().unwrap().clone();
+            respond_json(req, 200, &place.fs_list(rel, &cfg));
+            return;
+        }
+
         if path == "/api/preview" || path == "/api/file" {
             let name = q.get("name").map(|s| s.as_str()).unwrap_or("");
             let from = q.get("from").map(|s| s.as_str()).unwrap_or("");
@@ -464,7 +476,63 @@ fn handle_request(mut req: Request, state: &ServerState) {
         }
 
         if path == "/api/undo" {
-            respond_json(req, 200, &place.undo());
+            let run_id = body.get("runId").and_then(|v| v.as_str());
+            respond_json(req, 200, &place.undo_run(run_id));
+            return;
+        }
+
+        if path == "/api/history/verify" {
+            let run_id = body.get("runId").and_then(|v| v.as_str()).unwrap_or("");
+            respond_json(req, 200, &place.verify_run(run_id));
+            return;
+        }
+
+        if path == "/api/flatten" {
+            let cfg = state.config.read().unwrap().clone();
+            respond_json(req, 200, &place.flatten_to_root(&cfg));
+            return;
+        }
+
+        if path == "/api/fs/mkdir" {
+            let rel = body.get("path").and_then(|v| v.as_str()).unwrap_or("");
+            let name = body.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            respond_json(req, 200, &place.fs_mkdir(rel, name));
+            return;
+        }
+
+        if path == "/api/fs/rename" {
+            let rel = body.get("path").and_then(|v| v.as_str()).unwrap_or("");
+            let old_name = body.get("oldName").and_then(|v| v.as_str()).unwrap_or("");
+            let new_name = body.get("newName").and_then(|v| v.as_str()).unwrap_or("");
+            respond_json(req, 200, &place.fs_rename(rel, old_name, new_name));
+            return;
+        }
+
+        if path == "/api/fs/move" || path == "/api/fs/copy" {
+            let from_rel = body.get("fromPath").and_then(|v| v.as_str()).unwrap_or("");
+            let to_rel = body.get("toPath").and_then(|v| v.as_str()).unwrap_or("");
+            let names: Vec<String> = body
+                .get("names")
+                .and_then(|v| v.as_array())
+                .map(|arr| arr.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+                .unwrap_or_default();
+            let res = if path == "/api/fs/move" {
+                place.fs_move(from_rel, &names, to_rel)
+            } else {
+                place.fs_copy(from_rel, &names, to_rel)
+            };
+            respond_json(req, 200, &res);
+            return;
+        }
+
+        if path == "/api/fs/bin" {
+            let rel = body.get("path").and_then(|v| v.as_str()).unwrap_or("");
+            let names: Vec<String> = body
+                .get("names")
+                .and_then(|v| v.as_array())
+                .map(|arr| arr.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+                .unwrap_or_default();
+            respond_json(req, 200, &place.fs_bin(rel, &names));
             return;
         }
 

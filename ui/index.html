@@ -385,6 +385,26 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
 .vw-media{max-width:100%;max-height:66vh;border-radius:10px;background:#000}
 .vw-pdf{width:100%;height:68vh;border:0;border-radius:10px;background:#fff}
 .vw-pre{width:100%;max-height:66vh;overflow:auto;margin:0;padding:14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--hair-2);font:400 12.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--text);white-space:pre-wrap;word-break:break-word;box-sizing:border-box}
+.ex-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--hair-2);background:var(--surface-2)}
+.ex-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex:1;min-width:160px;font:500 12.5px/1.2 var(--font)}
+.ex-crumbs button{border:0;background:var(--fill);color:var(--text);padding:4px 9px;border-radius:7px;cursor:pointer;font:500 12px/1.2 var(--font)}
+.ex-crumbs button:hover{background:var(--fill-2)}
+.ex-selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;background:rgba(10,132,255,.1);border-bottom:1px solid var(--hair-2);font-size:12px}
+.ex-selbar[hidden]{display:none}
+.ex-list{padding:10px 16px 18px;max-height:58vh;overflow:auto;display:grid;gap:4px}
+.ex-list.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ex-item{display:grid;grid-template-columns:22px 26px 1fr auto auto;gap:10px;align-items:center;padding:7px 10px;border-radius:9px;cursor:pointer;font-size:13px;border:1px solid transparent}
+.ex-item:hover{background:var(--fill)}
+.ex-item.sel{background:rgba(10,132,255,.12);border-color:rgba(10,132,255,.35)}
+.ex-list.grid .ex-item{grid-template-columns:1fr;justify-items:center;text-align:center;padding:12px 10px;background:var(--surface-2);border-color:var(--hair-2);position:relative}
+.ex-list.grid .ex-item input[type=checkbox]{position:absolute;top:8px;left:8px}
+.ex-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%}
+.ex-meta{font-size:11.5px;color:var(--text-2);white-space:nowrap}
+.hi-list{padding:14px 20px 18px;max-height:66vh;overflow:auto;display:grid;gap:10px}
+.hi-card{background:var(--surface-2);border:1px solid var(--hair-2);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.hi-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.hi-badge{display:inline-block;padding:2px 8px;border-radius:999px;font:600 11px/1.2 var(--font);background:var(--fill-2);color:var(--text)}
+.hi-files{font-size:12px;color:var(--text-2);display:grid;gap:4px;max-height:180px;overflow:auto;padding-top:6px;border-top:1px solid var(--hair-2)}
 </style>
 </head>
 <body>
@@ -393,7 +413,7 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
   <header class="bar" id="bar">
     <div class="brand"><span class="logo" id="logo"></span><span>Sort My Files</span></div>
     <div class="seg" id="srcSeg" role="group" aria-label="Folder to tidy" data-i="0"><span class="thumb"></span><button type="button" id="srcDl" aria-pressed="true">Downloads</button><button type="button" id="srcDk" aria-pressed="false">Desktop</button></div>
-    <div class="tools"><div class="seg seg3" id="viewSeg" role="group" aria-label="View" data-i="0"><span class="thumb"></span><button type="button" data-view="globe">Globe</button><button type="button" data-view="stacks">Stacks</button><button type="button" data-view="classic">Heap</button></div><button type="button" class="tool" id="btnRules" hidden>Rules &amp; AI</button><button type="button" class="tool" id="btnSpace"></button><button type="button" class="iconbtn" id="btnTheme" aria-label="Appearance"></button></div>
+    <div class="tools"><div class="seg seg3" id="viewSeg" role="group" aria-label="View" data-i="0"><span class="thumb"></span><button type="button" data-view="globe">Globe</button><button type="button" data-view="stacks">Stacks</button><button type="button" data-view="classic">Heap</button></div><button type="button" class="tool" id="btnExplorer" hidden>Files</button><button type="button" class="tool" id="btnHistory" hidden>History</button><button type="button" class="tool" id="btnRules" hidden>Rules &amp; AI</button><button type="button" class="tool" id="btnSpace"></button><button type="button" class="iconbtn" id="btnTheme" aria-label="Appearance"></button></div>
   </header>
 
   <section class="hero">
@@ -553,6 +573,29 @@ h1{margin:0;font:700 50px/1.04 var(--font-d);letter-spacing:-.032em}
 <div class="sheet wide" id="viewerSheet" role="dialog" aria-modal="true" aria-labelledby="vwTitle" hidden>
   <header><span class="ico" id="vwIco"></span><div><h4 id="vwTitle">Preview</h4><div class="sheet-sub" id="vwSub"></div></div><div style="display:flex;gap:8px;align-items:center"><a class="btn" id="vwOpen" target="_blank" rel="noopener" style="padding:6px 12px;font-size:12px">Open / Save</a><button type="button" class="iconbtn close" id="vwClose" aria-label="Close"></button></div></header>
   <div class="vw-body" id="vwBody"></div>
+</div>
+<div class="sheet wide" id="historySheet" role="dialog" aria-modal="true" aria-labelledby="hiTitle" hidden>
+  <header><span class="ico" id="hiIco"></span><div><h4 id="hiTitle">Sort History &amp; Integrity</h4><div class="sheet-sub" id="hiSub">Verify SHA-256 checksums or undo any past sort / flatten run</div></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn" id="hiFlatten" style="padding:6px 12px;font-size:12px">Bring All Back to Root</button><button type="button" class="iconbtn close" id="hiClose" aria-label="Close"></button></div></header>
+  <div class="hi-list" id="hiList"></div>
+</div>
+<div class="sheet wide" id="explorerSheet" role="dialog" aria-modal="true" aria-labelledby="exTitle" hidden>
+  <header><span class="ico" id="exIco"></span><div><h4 id="exTitle">File Explorer</h4><div class="sheet-sub" id="exSub">Browse, preview, rename, move, copy, or bring files back to root</div></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn" id="exFlatten" style="padding:6px 12px;font-size:12px">Bring Sorted Back</button><button type="button" class="iconbtn close" id="exClose" aria-label="Close"></button></div></header>
+  <div class="ex-bar">
+    <button type="button" class="btn" id="exUp" style="padding:5px 10px;font-size:12px">↑ Up</button>
+    <div class="ex-crumbs" id="exCrumbs"></div>
+    <input type="text" class="rl-input" id="exSearch" placeholder="Filter files…" style="width:150px;padding:5px 9px;font-size:12px">
+    <button type="button" class="btn" id="exNewDir" style="padding:5px 10px;font-size:12px">+ Folder</button>
+    <button type="button" class="btn" id="exViewMode" style="padding:5px 10px;font-size:12px">Grid</button>
+  </div>
+  <div class="ex-selbar" id="exSelBar" hidden>
+    <span id="exSelCount" style="font-weight:600">0 selected</span>
+    <button type="button" class="btn" id="exRename" style="padding:4px 9px;font-size:12px">Rename</button>
+    <button type="button" class="btn" id="exMove" style="padding:4px 9px;font-size:12px">Move To…</button>
+    <button type="button" class="btn" id="exCopy" style="padding:4px 9px;font-size:12px">Copy To…</button>
+    <button type="button" class="btn" id="exToRoot" style="padding:4px 9px;font-size:12px">Bring to Root</button>
+    <button type="button" class="btn" id="exBin" style="padding:4px 9px;font-size:12px;color:var(--warn)">Recycle Bin</button>
+  </div>
+  <div class="ex-list" id="exList"></div>
 </div>
 <div class="alert" id="alert" role="alertdialog" aria-modal="true" aria-labelledby="alTitle" hidden>
   <div class="logo" id="alLogo"></div>
@@ -1950,9 +1993,9 @@ async function openFileViewer(r) {
     const pre = document.createElement('pre'); pre.className = 'vw-pre'; pre.textContent = 'Loading…';
     body.appendChild(pre);
     try {
-      const resp = await fetch(fileUrl);
-      const txt = await resp.text();
-      pre.textContent = txt.length > 300000 ? txt.slice(0, 300000) + '\n\n… (truncated for preview; click Open / Save for full file)' : txt;
+    const resp = await fetch(fileUrl);
+    const txt = await resp.text();
+    pre.textContent = txt.length > 300000 ? txt.slice(0, 300000) + '\n\n… (truncated for preview; click Open / Save for full file)' : txt;
     } catch (e) { pre.textContent = 'Could not load text preview.'; }
   } else {
     const p = document.createElement('div');
@@ -1963,6 +2006,219 @@ async function openFileViewer(r) {
   }
   const sh = $('viewerSheet'); sh.hidden = false; sh.style.transformOrigin = '50% 45%';
   openModal(sh);
+}
+
+// ============ History, Integrity & Bring Back to Root ============
+if (SV) {
+  $('btnHistory').hidden = false;
+  $('btnExplorer').hidden = false;
+  $('hiIco').innerHTML = svgIcon('undo', 2);
+  $('hiClose').innerHTML = svgIcon('close', 2);
+  $('exIco').innerHTML = svgIcon('doc', 2);
+  $('exClose').innerHTML = svgIcon('close', 2);
+
+  async function doFlatten() {
+    if (!confirm('Move all sorted files from category folders back into ' + (svInfo ? svInfo.dir : 'root') + '? (Protected folders stay untouched, and this action can be undone in History.)')) return;
+    const res = await apiPost('/api/flatten', { place: src });
+    alert('Brought ' + (res.moved || 0) + ' file(s) back to root.');
+    await toIdle();
+    if (!$('historySheet').hidden) await loadHistory();
+    if (!$('explorerSheet').hidden) await loadExplorer(exPath);
+  }
+  $('hiFlatten').onclick = doFlatten;
+  $('exFlatten').onclick = doFlatten;
+
+  async function loadHistory() {
+    const r = await apiFetch('/api/history?place=' + encodeURIComponent(src));
+    const data = await r.json().catch(() => ({ runs: [] }));
+    const box = $('hiList'); box.textContent = '';
+    const runs = data.runs || [];
+    if (!runs.length) {
+      box.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text-2);font-size:13px">No sort history recorded for this folder yet.</div>';
+      return;
+    }
+    runs.forEach(run => {
+      const card = document.createElement('div'); card.className = 'hi-card';
+      const top = document.createElement('div'); top.className = 'hi-top';
+      const left = document.createElement('div');
+      left.innerHTML = '<span class="hi-badge">' + (run.action || 'sort').toUpperCase() + '</span> <strong style="font-size:13px;margin-left:6px">' + plural(run.count, 'file') + '</strong> <span style="font-size:12px;color:var(--text-2);margin-left:6px">' + run.when + '</span>';
+      const btns = document.createElement('div'); btns.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+      const vBtn = document.createElement('button'); vBtn.type = 'button'; vBtn.className = 'btn'; vBtn.textContent = 'Verify SHA-256'; vBtn.style.cssText = 'padding:5px 10px;font-size:12px';
+      const dBtn = document.createElement('button'); dBtn.type = 'button'; dBtn.className = 'btn'; dBtn.textContent = 'Files'; dBtn.style.cssText = 'padding:5px 10px;font-size:12px';
+      const uBtn = document.createElement('button'); uBtn.type = 'button'; uBtn.className = 'btn primary'; uBtn.textContent = 'Undo Run'; uBtn.style.cssText = 'padding:5px 10px;font-size:12px';
+      const statusLine = document.createElement('div'); statusLine.style.cssText = 'font-size:12px;color:var(--text-2)'; statusLine.hidden = true;
+      const filesBox = document.createElement('div'); filesBox.className = 'hi-files'; filesBox.hidden = true;
+      (run.moves || []).forEach(m => {
+        const line = document.createElement('div');
+        line.textContent = m.name + '  →  ' + m.to + (m.sha256 ? '  [' + m.sha256.slice(0, 10) + '…]' : '');
+        filesBox.appendChild(line);
+      });
+      dBtn.onclick = () => { filesBox.hidden = !filesBox.hidden; };
+      vBtn.onclick = async () => {
+        statusLine.hidden = false; statusLine.textContent = 'Verifying SHA-256 checksums…';
+        const res = await apiPost('/api/history/verify', { place: src, runId: run.id });
+        statusLine.textContent = 'Integrity: ' + (res.ok || 0) + ' OK · ' + (res.missing || 0) + ' missing · ' + (res.modified || 0) + ' modified' + (res.unhashed ? ' · ' + res.unhashed + ' unhashed' : '');
+      };
+      uBtn.onclick = async () => {
+        uBtn.disabled = true; uBtn.textContent = 'Undoing…';
+        const res = await apiPost('/api/undo', { place: src, runId: run.id });
+        alert('Restored ' + (res.restored || 0) + ' file(s).');
+        await loadHistory();
+        await toIdle();
+      };
+      btns.append(vBtn, dBtn, uBtn);
+      top.append(left, btns);
+      card.append(top, statusLine, filesBox);
+      box.appendChild(card);
+    });
+  }
+  $('btnHistory').onclick = async () => {
+    if (busyPhase()) return;
+    await loadHistory();
+    const sh = $('historySheet'); sh.hidden = false; sh.style.transformOrigin = '50% 45%';
+    openModal(sh);
+  };
+  $('hiClose').onclick = () => closeModal($('historySheet'));
+
+  // ============ Microsoft Explorer-style File Manager ============
+  let exPath = '';
+  let exGrid = false;
+  let exSelected = new Set();
+  let exData = { dirs: [], files: [] };
+
+  function updateSelBar() {
+    const n = exSelected.size;
+    $('exSelBar').hidden = n === 0;
+    $('exSelCount').textContent = n + ' selected';
+    $('exRename').hidden = n !== 1;
+  }
+
+  function renderExplorer() {
+    const q = $('exSearch').value.trim().toLowerCase();
+    const list = $('exList');
+    list.className = 'ex-list' + (exGrid ? ' grid' : '');
+    list.textContent = '';
+
+    // Breadcrumbs
+    const crumbs = $('exCrumbs'); crumbs.textContent = '';
+    const rootBtn = document.createElement('button'); rootBtn.type = 'button'; rootBtn.textContent = src === 'desktop' ? 'Desktop' : 'Downloads';
+    rootBtn.onclick = () => loadExplorer('');
+    crumbs.appendChild(rootBtn);
+    if (exPath) {
+      const parts = exPath.split('/').filter(Boolean);
+      parts.forEach((seg, idx) => {
+        const sep = document.createElement('span'); sep.textContent = '›'; sep.style.opacity = '.5';
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = seg;
+        const target = parts.slice(0, idx + 1).join('/');
+        b.onclick = () => loadExplorer(target);
+        crumbs.append(sep, b);
+      });
+    }
+    $('exUp').disabled = !exPath;
+
+    const dirs = (exData.dirs || []).filter(d => !q || d.name.toLowerCase().includes(q));
+    const files = (exData.files || []).filter(f => !q || f.name.toLowerCase().includes(q));
+    if (!dirs.length && !files.length) {
+      list.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text-2);font-size:13px">Folder is empty.</div>';
+      return;
+    }
+
+    dirs.forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'ex-item' + (exSelected.has(d.name) ? ' sel' : '');
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = exSelected.has(d.name);
+      cb.onclick = e => { e.stopPropagation(); if (cb.checked) exSelected.add(d.name); else exSelected.delete(d.name); row.classList.toggle('sel', cb.checked); updateSelBar(); };
+      const ico = document.createElement('span'); ico.textContent = d.protected ? '🔒' : '📁';
+      const nm = document.createElement('span'); nm.className = 'ex-name'; nm.textContent = d.name; nm.title = d.name;
+      const cnt = document.createElement('span'); cnt.className = 'ex-meta'; cnt.textContent = d.count + ' items';
+      const tp = document.createElement('span'); tp.className = 'ex-meta'; tp.textContent = d.protected ? 'Protected' : 'Folder';
+      row.onclick = () => loadExplorer(exPath ? exPath + '/' + d.name : d.name);
+      if (exGrid) row.append(cb, ico, nm, cnt);
+      else row.append(cb, ico, nm, cnt, tp);
+      list.appendChild(row);
+    });
+
+    files.forEach(f => {
+      const row = document.createElement('div');
+      row.className = 'ex-item' + (exSelected.has(f.name) ? ' sel' : '');
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = exSelected.has(f.name);
+      cb.onclick = e => { e.stopPropagation(); if (cb.checked) exSelected.add(f.name); else exSelected.delete(f.name); row.classList.toggle('sel', cb.checked); updateSelBar(); };
+      const ico = document.createElement('span'); ico.innerHTML = svgIcon(f.kind || 'other', 1.7); ico.style.color = 'var(--c-' + (f.kind || 'other') + ')';
+      const nm = document.createElement('span'); nm.className = 'ex-name'; nm.textContent = f.name; nm.title = f.name;
+      const sz = document.createElement('span'); sz.className = 'ex-meta'; sz.textContent = fmtSize(f.size);
+      const dt = document.createElement('span'); dt.className = 'ex-meta'; dt.textContent = (f.ext || 'file').toUpperCase();
+      row.onclick = () => openFileViewer({ name: f.name, size: f.size, ext: f.ext, cat: f.kind, fromFolder: exPath });
+      if (exGrid) row.append(cb, ico, nm, sz);
+      else row.append(cb, ico, nm, sz, dt);
+      list.appendChild(row);
+    });
+  }
+
+  async function loadExplorer(relPath) {
+    exPath = relPath || '';
+    exSelected.clear();
+    updateSelBar();
+    const r = await apiFetch('/api/fs/list?place=' + encodeURIComponent(src) + '&path=' + encodeURIComponent(exPath));
+    exData = await r.json().catch(() => ({ dirs: [], files: [] }));
+    renderExplorer();
+  }
+
+  $('btnExplorer').onclick = async () => {
+    if (busyPhase()) return;
+    await loadExplorer('');
+    const sh = $('explorerSheet'); sh.hidden = false; sh.style.transformOrigin = '50% 45%';
+    openModal(sh);
+  };
+  $('exClose').onclick = () => closeModal($('explorerSheet'));
+  $('exUp').onclick = () => {
+    const parts = exPath.split('/').filter(Boolean);
+    parts.pop();
+    loadExplorer(parts.join('/'));
+  };
+  $('exSearch').oninput = renderExplorer;
+  $('exViewMode').onclick = () => { exGrid = !exGrid; $('exViewMode').textContent = exGrid ? 'List' : 'Grid'; renderExplorer(); };
+  $('exNewDir').onclick = async () => {
+    const name = prompt('New folder name:');
+    if (!name || !name.trim()) return;
+    const res = await apiPost('/api/fs/mkdir', { place: src, path: exPath, name: name.trim() });
+    if (res.error) alert(res.error); else await loadExplorer(exPath);
+  };
+  $('exRename').onclick = async () => {
+    const [oldName] = Array.from(exSelected);
+    if (!oldName) return;
+    const newName = prompt('Rename "' + oldName + '" to:', oldName);
+    if (!newName || !newName.trim() || newName.trim() === oldName) return;
+    const res = await apiPost('/api/fs/rename', { place: src, path: exPath, oldName, newName: newName.trim() });
+    if (res.error) alert(res.error); else await loadExplorer(exPath);
+  };
+  $('exMove').onclick = async () => {
+    const toPath = prompt('Move selected to subfolder (leave empty for root):', '');
+    if (toPath === null) return;
+    const res = await apiPost('/api/fs/move', { place: src, fromPath: exPath, names: Array.from(exSelected), toPath: toPath.trim() });
+    if (res.error) alert(res.error);
+    await loadExplorer(exPath);
+    await toIdle();
+  };
+  $('exCopy').onclick = async () => {
+    const toPath = prompt('Copy selected files to subfolder (leave empty for root):', '');
+    if (toPath === null) return;
+    const res = await apiPost('/api/fs/copy', { place: src, fromPath: exPath, names: Array.from(exSelected), toPath: toPath.trim() });
+    if (res.error) alert(res.error);
+    await loadExplorer(exPath);
+  };
+  $('exToRoot').onclick = async () => {
+    const res = await apiPost('/api/fs/move', { place: src, fromPath: exPath, names: Array.from(exSelected), toPath: '' });
+    if (res.error) alert(res.error);
+    await loadExplorer(exPath);
+    await toIdle();
+  };
+  $('exBin').onclick = async () => {
+    if (!confirm('Send ' + exSelected.size + ' item(s) to Recycle Bin / Trash?')) return;
+    const res = await apiPost('/api/fs/bin', { place: src, path: exPath, names: Array.from(exSelected) });
+    if (res.error) alert(res.error);
+    await loadExplorer(exPath);
+    await toIdle();
+  };
 }
 
 // ============ share card: numbers only, made on this computer ============

@@ -83,10 +83,20 @@ struct MoveRecord {
     to: String,
     #[serde(rename = "as")]
     as_name: String,
+    #[serde(default)]
+    sha256: String,
+}
+
+fn default_action() -> String {
+    "sort".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct HistoryRun {
+    #[serde(default)]
+    id: String,
+    #[serde(default = "default_action")]
+    action: String,
     place: String,
     root: String,
     when: String,
@@ -536,6 +546,7 @@ impl Place {
                 }
             };
             let dst_path = dest_dir.join(&target_name);
+            let src_hash = fingerprint(&item.source_path, item.size).unwrap_or_default();
 
             if let Err(e) = safe_move(&item.source_path, &dst_path) {
                 skipped.push(serde_json::json!({"name": name, "why": e}));
@@ -551,20 +562,23 @@ impl Place {
                 from: item.source_path.parent().unwrap_or(&self.root).to_string_lossy().into_owned(),
                 to: dest_dir.to_string_lossy().into_owned(),
                 as_name: target_name,
+                sha256: src_hash,
             });
         }
 
         if !moves.is_empty() {
             let mut runs = read_history();
             runs.push(HistoryRun {
+                id: new_run_id(),
+                action: "sort".into(),
                 place: self.key.clone(),
                 root: self.root.to_string_lossy().into_owned(),
                 when: formatted_now(),
                 moves: moves.clone(),
                 made,
             });
-            if runs.len() > 50 {
-                let drain = runs.len() - 50;
+            if runs.len() > 200 {
+                let drain = runs.len() - 200;
                 runs.drain(0..drain);
             }
             let _ = write_history(&runs);
@@ -573,12 +587,212 @@ impl Place {
         serde_json::json!({ "moved": moves.len(), "skipped": skipped })
     }
 
-    pub fn undo(&self) -> serde_json::Value {
+    pub fn list_history(&self) -> serde_json::Value {
+        let root_str = self.root.to_string_lossy().into_owned();
+        let runs: Vec<serde_json::Value> = read_history()
+            .into_iter()
+            .enumerate()
+            .filter(|(_, r)| r.place == self.key && r.root == root_str)
+            .rev()
+            .map(|(idx, r)| {
+                let id = if r.id.is_empty() { format!("legacy-{idx}") } else { r.id.clone() };
+                serde_json::json!({
+                    "id": id,
+                    "action": r.action,
+                    "when": r.when,
+                    "count": r.moves.len(),
+                    "moves": r.moves.iter().take(200).map(|m| serde_json::json!({
+                        "name": m.name,
+                        "from": m.from,
+                        "to": m.to,
+                        "as": m.as_name,
+                        "sha256": m.sha256
+                    })).collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        serde_json::json!({ "place": self.key, "runs": runs })
+    }
+
+    pub fn verify_run(&self, run_id: &str) -> serde_json::Value {
+        let runs = read_history();
+        let root_str = self.root.to_string_lossy().into_owned();
+        let found = runs.iter().enumerate().find(|(idx, r)| {
+            let id = if r.id.is_empty() { format!("legacy-{idx}") } else { r.id.clone() };
+            r.place == self.key && r.root == root_str && id == run_id
+        });
+        let Some((_, run)) = found else {
+            return serde_json::json!({ "error": "run not found" });
+        };
+
+        let mut ok = 0usize;
+        let mut missing = 0usize;
+        let mut modified = 0usize;
+        let mut unhashed = 0usize;
+        let mut details = Vec::new();
+
+        for m in &run.moves {
+            let p = Path::new(&m.to).join(&m.as_name);
+            if !p.is_file() {
+                missing += 1;
+                details.push(serde_json::json!({ "name": m.as_name, "status": "missing" }));
+                continue;
+            }
+            if m.sha256.is_empty() {
+                unhashed += 1;
+                details.push(serde_json::json!({ "name": m.as_name, "status": "no-hash" }));
+                continue;
+            }
+            let sz = fs::metadata(&p).map(|mt| mt.len()).unwrap_or(0);
+            let now_hash = fingerprint(&p, sz).unwrap_or_default();
+            if now_hash == m.sha256 {
+                ok += 1;
+                details.push(serde_json::json!({ "name": m.as_name, "status": "ok", "sha256": now_hash }));
+            } else {
+                modified += 1;
+                details.push(serde_json::json!({ "name": m.as_name, "status": "modified", "expected": m.sha256, "actual": now_hash }));
+            }
+        }
+
+        serde_json::json!({
+            "runId": run_id,
+            "total": run.moves.len(),
+            "ok": ok,
+            "missing": missing,
+            "modified": modified,
+            "unhashed": unhashed,
+            "details": details
+        })
+    }
+
+    pub fn flatten_to_root(&self, cfg: &AppConfig) -> serde_json::Value {
+        let protected_set: HashSet<String> = cfg
+            .protected_folders
+            .iter()
+            .map(|x| x.to_ascii_lowercase())
+            .collect();
+        let ignore_set: HashSet<String> = cfg
+            .ignore_files
+            .iter()
+            .map(|x| x.to_ascii_lowercase())
+            .collect();
+
+        let mut scan_dirs = Vec::new();
+        for k in cfg.rules.keys() {
+            scan_dirs.push(k.clone());
+        }
+        scan_dirs.push(cfg.fallback_folder.clone());
+        for extra in ["Photos", "Screenshots", "Videos", "Archives", "Installers", "Code", "Duplicates", "Other"] {
+            scan_dirs.push(extra.to_string());
+        }
+        for c in &cfg.collect_from_folders {
+            scan_dirs.push(c.clone());
+        }
+
+        let mut seen_dirs = HashSet::new();
+        let mut files_to_pull = Vec::new();
+        let mut dirs_to_clean = Vec::new();
+
+        for sub in scan_dirs {
+            if protected_set.contains(&sub.to_ascii_lowercase()) || !seen_dirs.insert(sub.to_ascii_lowercase()) {
+                continue;
+            }
+            let dir = self.root.join(&sub);
+            if !dir.is_dir() {
+                continue;
+            }
+            let mut stack = vec![dir];
+            while let Some(curr) = stack.pop() {
+                dirs_to_clean.push(curr.clone());
+                if let Ok(entries) = fs::read_dir(&curr) {
+                    for entry in entries.flatten() {
+                        if let Ok(ft) = entry.file_type() {
+                            let p = entry.path();
+                            if ft.is_dir() {
+                                if let Some(dname) = p.file_name().and_then(|n| n.to_str()) {
+                                    if !protected_set.contains(&dname.to_ascii_lowercase()) {
+                                        stack.push(p);
+                                    }
+                                }
+                            } else if ft.is_file() && !ft.is_symlink() {
+                                if let Some(fname) = p.file_name().and_then(|n| n.to_str()) {
+                                    if !ignore_set.contains(&fname.to_ascii_lowercase()) {
+                                        files_to_pull.push(p);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut moves = Vec::new();
+        let mut skipped = Vec::new();
+        for src in files_to_pull {
+            let Some(fname) = src.file_name().and_then(|n| n.to_str()).map(|s| s.to_string()) else {
+                continue;
+            };
+            let sz = fs::metadata(&src).map(|m| m.len()).unwrap_or(0);
+            let hash = fingerprint(&src, sz).unwrap_or_default();
+            let target = match free_name(&self.root, &fname) {
+                Ok(n) => n,
+                Err(e) => {
+                    skipped.push(serde_json::json!({ "name": fname, "why": e }));
+                    continue;
+                }
+            };
+            let dst = self.root.join(&target);
+            if let Err(e) = safe_move(&src, &dst) {
+                skipped.push(serde_json::json!({ "name": fname, "why": e }));
+                continue;
+            }
+            moves.push(MoveRecord {
+                name: fname,
+                from: src.parent().unwrap_or(&self.root).to_string_lossy().into_owned(),
+                to: self.root.to_string_lossy().into_owned(),
+                as_name: target,
+                sha256: hash,
+            });
+        }
+
+        // Remove empty subfolders bottom-up
+        dirs_to_clean.sort_by(|a, b| b.components().count().cmp(&a.components().count()));
+        for d in dirs_to_clean {
+            let _ = fs::remove_dir(&d);
+        }
+
+        if !moves.is_empty() {
+            let mut runs = read_history();
+            runs.push(HistoryRun {
+                id: new_run_id(),
+                action: "flatten".into(),
+                place: self.key.clone(),
+                root: self.root.to_string_lossy().into_owned(),
+                when: formatted_now(),
+                moves: moves.clone(),
+                made: Vec::new(),
+            });
+            if runs.len() > 200 {
+                let drain = runs.len() - 200;
+                runs.drain(0..drain);
+            }
+            let _ = write_history(&runs);
+        }
+
+        serde_json::json!({ "moved": moves.len(), "skipped": skipped })
+    }
+
+    pub fn undo_run(&self, run_id: Option<&str>) -> serde_json::Value {
         let mut runs = read_history();
         let root_str = self.root.to_string_lossy().into_owned();
-        let idx = runs
-            .iter()
-            .rposition(|r| r.place == self.key && r.root == root_str);
+        let idx = match run_id {
+            Some(rid) => runs.iter().enumerate().rposition(|(i, r)| {
+                let id = if r.id.is_empty() { format!("legacy-{i}") } else { r.id.clone() };
+                r.place == self.key && r.root == root_str && id == rid
+            }),
+            None => runs.iter().rposition(|r| r.place == self.key && r.root == root_str),
+        };
 
         let Some(idx) = idx else {
             return serde_json::json!({
@@ -767,6 +981,275 @@ impl Place {
             }
         }
         count
+    }
+
+    fn resolve_rel_dir(&self, rel: &str) -> Result<PathBuf, String> {
+        let mut p = self.root.clone();
+        for seg in rel.split(['/', '\\']) {
+            let s = seg.trim();
+            if s.is_empty() || s == "." {
+                continue;
+            }
+            if s == ".." || s.contains('\0') {
+                return Err("invalid path".into());
+            }
+            p.push(s);
+        }
+        let canon_root = fs::canonicalize(&self.root).unwrap_or_else(|_| self.root.clone());
+        if p.exists() {
+            let canon = fs::canonicalize(&p).map_err(|e| e.to_string())?;
+            if !canon.starts_with(&canon_root) {
+                return Err("path escapes root".into());
+            }
+            return Ok(strip_unc(canon));
+        }
+        Ok(p)
+    }
+
+    pub fn fs_list(&self, rel: &str, cfg: &AppConfig) -> serde_json::Value {
+        let dir = match self.resolve_rel_dir(rel) {
+            Ok(d) if d.is_dir() => d,
+            Ok(_) => return serde_json::json!({ "error": "folder not found" }),
+            Err(e) => return serde_json::json!({ "error": e }),
+        };
+        let protected_set: HashSet<String> = cfg
+            .protected_folders
+            .iter()
+            .map(|x| x.to_ascii_lowercase())
+            .collect();
+        let ext_index = build_ext_index(cfg);
+        let mut dirs = Vec::new();
+        let mut files = Vec::new();
+
+        if let Ok(entries) = fs::read_dir(&dir) {
+            for entry in entries.flatten() {
+                let Ok(ft) = entry.file_type() else { continue };
+                let p = entry.path();
+                let Some(name) = p.file_name().and_then(|n| n.to_str()).map(|s| s.to_string()) else {
+                    continue;
+                };
+                if name.starts_with('.') {
+                    continue;
+                }
+                let meta = fs::symlink_metadata(&p).ok();
+                let time = meta
+                    .as_ref()
+                    .and_then(|m| m.modified().ok())
+                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0);
+                if ft.is_dir() {
+                    let item_count = fs::read_dir(&p).map(|rd| rd.count()).unwrap_or(0);
+                    dirs.push(serde_json::json!({
+                        "name": name,
+                        "isDir": true,
+                        "size": 0,
+                        "time": time,
+                        "count": item_count,
+                        "protected": protected_set.contains(&name.to_ascii_lowercase())
+                    }));
+                } else if ft.is_file() {
+                    let ext = ext_of(&name);
+                    let cls = classify_file(&p, &name, cfg, &ext_index);
+                    let size = meta.map(|m| m.len()).unwrap_or(0);
+                    files.push(serde_json::json!({
+                        "name": name,
+                        "isDir": false,
+                        "size": size,
+                        "time": time,
+                        "ext": ext,
+                        "kind": cls.kind
+                    }));
+                }
+            }
+        }
+        dirs.sort_by(|a, b| {
+            a["name"].as_str().unwrap_or("").to_ascii_lowercase()
+                .cmp(&b["name"].as_str().unwrap_or("").to_ascii_lowercase())
+        });
+        files.sort_by(|a, b| {
+            a["name"].as_str().unwrap_or("").to_ascii_lowercase()
+                .cmp(&b["name"].as_str().unwrap_or("").to_ascii_lowercase())
+        });
+        let rel_clean = dir
+            .strip_prefix(&self.root)
+            .map(|r| r.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_default();
+
+        serde_json::json!({
+            "place": self.key,
+            "root": tidy_path(&self.root),
+            "path": rel_clean,
+            "dirs": dirs,
+            "files": files
+        })
+    }
+
+    pub fn fs_mkdir(&self, rel: &str, name: &str) -> serde_json::Value {
+        if !plain_name(name) {
+            return serde_json::json!({ "error": "invalid folder name" });
+        }
+        let dir = match self.resolve_rel_dir(rel) {
+            Ok(d) => d,
+            Err(e) => return serde_json::json!({ "error": e }),
+        };
+        let target = dir.join(name);
+        if target.exists() {
+            return serde_json::json!({ "error": "already exists" });
+        }
+        match fs::create_dir_all(&target) {
+            Ok(_) => serde_json::json!({ "ok": true }),
+            Err(e) => serde_json::json!({ "error": e.to_string() }),
+        }
+    }
+
+    pub fn fs_rename(&self, rel: &str, old_name: &str, new_name: &str) -> serde_json::Value {
+        if !plain_name(old_name) || !plain_name(new_name) {
+            return serde_json::json!({ "error": "invalid name" });
+        }
+        let dir = match self.resolve_rel_dir(rel) {
+            Ok(d) => d,
+            Err(e) => return serde_json::json!({ "error": e }),
+        };
+        let src = dir.join(old_name);
+        let dst = dir.join(new_name);
+        if !src.exists() {
+            return serde_json::json!({ "error": "source not found" });
+        }
+        if dst.exists() {
+            return serde_json::json!({ "error": "destination name already exists" });
+        }
+        match fs::rename(&src, &dst) {
+            Ok(_) => serde_json::json!({ "ok": true }),
+            Err(e) => serde_json::json!({ "error": e.to_string() }),
+        }
+    }
+
+    pub fn fs_move(&self, from_rel: &str, names: &[String], to_rel: &str) -> serde_json::Value {
+        let src_dir = match self.resolve_rel_dir(from_rel) {
+            Ok(d) => d,
+            Err(e) => return serde_json::json!({ "error": e }),
+        };
+        let dst_dir = match self.resolve_rel_dir(to_rel) {
+            Ok(d) => d,
+            Err(e) => return serde_json::json!({ "error": e }),
+        };
+        if !dst_dir.is_dir() {
+            let _ = fs::create_dir_all(&dst_dir);
+        }
+        let mut moved = 0usize;
+        let mut moves = Vec::new();
+        let mut skipped = Vec::new();
+        for name in names {
+            if !plain_name(name) {
+                skipped.push(serde_json::json!({ "name": name, "why": "invalid name" }));
+                continue;
+            }
+            let src = src_dir.join(name);
+            if !src.exists() {
+                skipped.push(serde_json::json!({ "name": name, "why": "not found" }));
+                continue;
+            }
+            let target = match free_name(&dst_dir, name) {
+                Ok(n) => n,
+                Err(e) => {
+                    skipped.push(serde_json::json!({ "name": name, "why": e }));
+                    continue;
+                }
+            };
+            let dst = dst_dir.join(&target);
+            let hash = if src.is_file() {
+                let sz = fs::metadata(&src).map(|m| m.len()).unwrap_or(0);
+                fingerprint(&src, sz).unwrap_or_default()
+            } else {
+                String::new()
+            };
+            if let Err(e) = safe_move(&src, &dst) {
+                skipped.push(serde_json::json!({ "name": name, "why": e }));
+                continue;
+            }
+            moved += 1;
+            if dst.is_file() {
+                moves.push(MoveRecord {
+                    name: name.clone(),
+                    from: src_dir.to_string_lossy().into_owned(),
+                    to: dst_dir.to_string_lossy().into_owned(),
+                    as_name: target,
+                    sha256: hash,
+                });
+            }
+        }
+        if !moves.is_empty() {
+            let mut runs = read_history();
+            runs.push(HistoryRun {
+                id: new_run_id(),
+                action: "move".into(),
+                place: self.key.clone(),
+                root: self.root.to_string_lossy().into_owned(),
+                when: formatted_now(),
+                moves,
+                made: Vec::new(),
+            });
+            let _ = write_history(&runs);
+        }
+        serde_json::json!({ "moved": moved, "skipped": skipped })
+    }
+
+    pub fn fs_copy(&self, from_rel: &str, names: &[String], to_rel: &str) -> serde_json::Value {
+        let src_dir = match self.resolve_rel_dir(from_rel) {
+            Ok(d) => d,
+            Err(e) => return serde_json::json!({ "error": e }),
+        };
+        let dst_dir = match self.resolve_rel_dir(to_rel) {
+            Ok(d) => d,
+            Err(e) => return serde_json::json!({ "error": e }),
+        };
+        if !dst_dir.is_dir() {
+            let _ = fs::create_dir_all(&dst_dir);
+        }
+        let mut copied = 0usize;
+        let mut skipped = Vec::new();
+        for name in names {
+            if !plain_name(name) {
+                continue;
+            }
+            let src = src_dir.join(name);
+            if !src.is_file() {
+                skipped.push(serde_json::json!({ "name": name, "why": "only files can be copied" }));
+                continue;
+            }
+            if let Ok(target) = free_name(&dst_dir, name) {
+                if fs::copy(&src, dst_dir.join(target)).is_ok() {
+                    copied += 1;
+                    continue;
+                }
+            }
+            skipped.push(serde_json::json!({ "name": name, "why": "copy failed" }));
+        }
+        serde_json::json!({ "copied": copied, "skipped": skipped })
+    }
+
+    pub fn fs_bin(&self, rel: &str, names: &[String]) -> serde_json::Value {
+        let dir = match self.resolve_rel_dir(rel) {
+            Ok(d) => d,
+            Err(e) => return serde_json::json!({ "error": e }),
+        };
+        let mut paths = Vec::new();
+        for name in names {
+            if plain_name(name) {
+                let p = dir.join(name);
+                if p.exists() {
+                    paths.push(p);
+                }
+            }
+        }
+        if paths.is_empty() {
+            return serde_json::json!({ "binned": 0 });
+        }
+        match trash::delete_all(&paths) {
+            Ok(_) => serde_json::json!({ "binned": paths.len(), "bin": bin_name() }),
+            Err(e) => serde_json::json!({ "error": e.to_string(), "binned": 0 }),
+        }
     }
 }
 
@@ -961,15 +1444,32 @@ fn last_move(key: &str, root: &Path) -> Option<LastMoveInfo> {
     None
 }
 
+fn new_run_id() -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    format!("run_{nanos}")
+}
+
 fn formatted_now() -> String {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
-        .unwrap_or(0);
-    // Simple UTC timestamp string; avoids pulling chrono crate
-    let days = secs / 86400;
-    let rem = secs % 86400;
+        .unwrap_or(0) as i64;
+    let z = secs.div_euclid(86400) + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = (z - era * 146097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = y + if m <= 2 { 1 } else { 0 };
+    let rem = secs.rem_euclid(86400);
     let hh = rem / 3600;
     let mm = (rem % 3600) / 60;
-    format!("day-{days} {hh:02}:{mm:02}")
+    let ss = rem % 60;
+    format!("{year:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02} UTC")
 }
